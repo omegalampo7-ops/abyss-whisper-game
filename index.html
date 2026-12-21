@@ -1412,22 +1412,25 @@ AW.World = {};
     /* ---- chapter two: the sea in the south ---- */
     var seaTop = MH - 16;
     landmarks.shore = { tx: 55, ty: seaTop - 1, name: 'الساحل' };
-    for (var wy = seaTop; wy < MH - 1; wy++) {
-      for (var wx = 1; wx < MW - 1; wx++) {
-        var wob2 = Math.round(Math.sin(wx * 0.17) * 1.5);
-        var row = wy + wob2;
-        if (row <= seaTop - 1 || row >= MH - 1) continue;
-        var t2 = (wy >= MH - 9) ? W.T.DEEP : W.T.WATER;
-        tiles[row * MW + wx] = t2;
-        solid[row * MW + wx] = 0;      /* swimmable, not walkable */
-      }
+    function seaEdge(x) {           /* wavy shoreline, smoother than one sine */
+      return Math.round(Math.sin(x * 0.075) * 2.2 + Math.sin(x * 0.29) * 1.1);
     }
-    /* sand band on the shore line */
-    for (var sx3 = 1; sx3 < MW - 1; sx3++) {
-      var sandRow = seaTop - 2 + Math.round(Math.sin(sx3 * 0.17) * 1.5);
-      if (sandRow > 0 && sandRow < MH - 1) {
-        tiles[sandRow * MW + sx3] = W.T.PATH;
-        solid[sandRow * MW + sx3] = 0;
+    function deepEdge(x) {
+      return Math.round(Math.sin(x * 0.061 + 1.7) * 2.0 + Math.sin(x * 0.23 + 0.6) * 1.2);
+    }
+    for (var wx = 1; wx < MW - 1; wx++) {
+      var topRow = seaTop + seaEdge(wx);
+      var deepRow = MH - 9 + deepEdge(wx);
+      for (var wy = topRow; wy < MH - 1; wy++) {
+        var t2 = (wy >= deepRow) ? W.T.DEEP : W.T.WATER;
+        tiles[wy * MW + wx] = t2;
+        solid[wy * MW + wx] = 0;      /* swimmable, not walkable */
+      }
+      /* wet sand band just above the water line */
+      var sandRow = topRow - 1;
+      if (sandRow > 0) {
+        tiles[sandRow * MW + wx] = W.T.PATH;
+        solid[sandRow * MW + wx] = 0;
       }
     }
 
@@ -1536,6 +1539,18 @@ AW.World = {};
     /* creatures */
     world.creatures.push({ kind: 'deer', x: (landmarks.grove.tx + 6) * T, y: (landmarks.grove.ty) * T, vx: 0, vy: 0, t: 0, alive: true });
     world.creatures.push({ kind: 'watcher', x: (landmarks.camp.tx + 9) * T, y: (landmarks.camp.ty - 8) * T, vx: 0, vy: 0, t: 0, alive: true, active: false });
+
+    /* ---- nothing grows in the sea: clear props, nodes and creatures there ---- */
+    function inSea(px, py) {
+      var tx = Math.floor(px / T), ty = Math.floor(py / T);
+      if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return false;
+      var t = tiles[ty * MW + tx];
+      return t === W.T.WATER || t === W.T.DEEP;
+    }
+    world.props = world.props.filter(function (p) { return !inSea(p.x, p.y); });
+    world.nodes = world.nodes.filter(function (n) { return !inSea(n.x, n.y); });
+    world.creatures = world.creatures.filter(function (c) { return !inSea(c.x, c.y); });
+    world.inSea = inSea;
 
     return world;
   };
@@ -3332,6 +3347,7 @@ AW.Game = {};
 
   G.drinkFromPond = function () {
     var st = G.st;
+    if (st.inWater) { G.toast('ماء البحر مالح. لا يُشرب.'); return; }
     if (AW.Inv.count(st, 'waterskin') > 0 && AW.Inv.count(st, 'water') < 4) {
       AW.Inv.add(st, 'water', 2);
       AW.Audio.sfx('splash', 0.5);
@@ -3533,11 +3549,15 @@ AW.Game = {};
 
       /* context: water, nodes, props */
       st.nearWater = false;
-      for (var wa = 0; wa < 8 && !st.nearWater; wa++) {
-        var ang = wa * Math.PI / 4;
-        if (AW.World.isWater(G.world, st.player.x + Math.cos(ang) * 18, st.player.y + Math.sin(ang) * 18) ||
-            AW.World.isWater(G.world, st.player.x + Math.cos(ang) * 26, st.player.y + Math.sin(ang) * 26)) {
-          st.nearWater = true;
+      if (!st.inWater) {
+        for (var wa = 0; wa < 8 && !st.nearWater; wa++) {
+          var ang = wa * Math.PI / 4;
+          var wx1 = st.player.x + Math.cos(ang) * 18, wy1 = st.player.y + Math.sin(ang) * 18;
+          var wx2 = st.player.x + Math.cos(ang) * 26, wy2 = st.player.y + Math.sin(ang) * 26;
+          if ((AW.World.isWater(G.world, wx1, wy1) && !G.world.inSea(wx1, wy1)) ||
+              (AW.World.isWater(G.world, wx2, wy2) && !G.world.inSea(wx2, wy2))) {
+            st.nearWater = true;
+          }
         }
       }
       G.nearNode = AW.World.nodeAt(G.world, st.player.x, st.player.y, D.TUNE.interactRange);
