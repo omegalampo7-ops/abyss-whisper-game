@@ -180,6 +180,10 @@ html, body {
 .overlay.death { background: #05070a; }
 .overlay.death .box { border-color: #4a2626; }
 
+/* low-thirst warning */
+.bar-row.warn .bar-lbl { color: #ff6b6b; text-shadow: 0 0 6px rgba(255,60,60,.85); }
+.bar-row.warn .bar-fill { box-shadow: 0 0 10px 2px rgba(220,50,50,.9); }
+
 </style>
 </head>
 <body>
@@ -3195,7 +3199,8 @@ AW.UI = {};
       fill.style.background = d.col;
       track.appendChild(fill);
       row.appendChild(track);
-      if (d.water) { row.id = 'row-' + d.k; row.style.display = 'none'; }
+      row.id = 'row-' + d.k;
+      if (d.water) row.style.display = 'none';
       bars.appendChild(row);
     });
     hud.appendChild(bars);
@@ -3214,6 +3219,15 @@ AW.UI = {};
     }
     setBar('hunger', st.needs.hunger);
     setBar('thirst', st.needs.thirst);
+    /* low-thirst warning: the thirst row glows with the same pulse as the screen edge */
+    var tr = document.getElementById('row-thirst');
+    if (tr) {
+      var wr = G && G.warn ? G.warn : null;
+      var on = !!(wr && wr.active);
+      if (on) tr.classList.add('warn'); else tr.classList.remove('warn');
+      var lbl = tr.firstChild;
+      if (lbl) lbl.style.opacity = on ? (0.55 + 0.45 * wr.pulse).toFixed(2) : 1;
+    }
     setBar('health', st.needs.health);
     setBar('fatigue', 100 - st.needs.fatigue);
     setBar('sanity', st.needs.sanity);
@@ -4209,6 +4223,17 @@ AW.Game = {};
       AW.Sea.update(st, dt, G.world);
       if (AW.SeaArt && AW.SeaArt.update) AW.SeaArt.update(G.world, dt, st.player);
       var died = AW.Survival.update(st, dt, { moving: moving, resting: resting });
+      /* low thirst: the screen edges pulse and the heart beats before it can kill you */
+      G.warn = G.warn || { t: 0, beat: 0, pulse: 0, active: false };
+      var th = st.needs.thirst;
+      G.warn.active = th < 25;
+      if (G.warn.active) {
+        G.warn.t += dt;
+        var per = 0.55 + 0.55 * (th / 25);
+        G.warn.pulse = 0.5 + 0.5 * Math.sin((G.warn.t / per) * Math.PI * 2);
+        G.warn.beat -= dt;
+        if (G.warn.beat <= 0) { G.warn.beat = per; AW.Audio.sfx('heartbeat', 0.18 + (1 - th / 25) * 0.30); }
+      } else { G.warn.pulse = 0; G.warn.t = 0; G.warn.beat = 0; }
       var rolled = AW.Days.update(st, dt);
       /* weekly event opens at nightfall (19:00) of its own day */
       if (!rolled) {
@@ -4734,6 +4759,17 @@ AW.Game = {};
     g.fillRect(0, 0, CFG.VW, CFG.VH);
   }
 
+  function drawThirstWarn(g) {
+    if (!G.warn || !G.warn.active) return;
+    var a = 0.10 + 0.30 * G.warn.pulse;
+    var gr = g.createRadialGradient(CFG.VW / 2, CFG.VH / 2, CFG.VH * 0.30, CFG.VW / 2, CFG.VH / 2, CFG.VH * 0.92);
+    gr.addColorStop(0, 'rgba(0,0,0,0)');
+    gr.addColorStop(0.62, 'rgba(120,8,8,' + (a * 0.35).toFixed(3) + ')');
+    gr.addColorStop(1, 'rgba(150,10,10,' + a.toFixed(3) + ')');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, CFG.VW, CFG.VH);
+  }
+
   G.render = function () {
     if (!G.world || !G.st) {
       ctx.fillStyle = '#04060a';
@@ -4757,6 +4793,7 @@ AW.Game = {};
     drawWeather(bctx);
     drawWaterTint(bctx);
     drawVignette(bctx);
+    drawThirstWarn(bctx);
 
     /* sanity wobble */
     var wob = 0;
