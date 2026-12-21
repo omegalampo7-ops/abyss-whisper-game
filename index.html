@@ -4208,8 +4208,6 @@ AW.Game = {};
         if (t === AW.World.T.WATER || t === AW.World.T.DEEP) {
           var img = A.water[Math.floor(world.waterPhase) % 4];
           g.drawImage(img, px, py);
-          /* depth darkens with distance from the shoreline, so there is no hard band */
-          var seaTopRow = CFG.MH - 16;
           /* the sea floor: sand and gravel at the bottom of the map */
           if (ty >= CFG.MH - 3) {
             var floorA = ty === CFG.MH - 3 ? 0.55 : 1;
@@ -4221,11 +4219,6 @@ AW.Game = {};
               g.fillStyle = 'rgba(88,84,64,' + floorA + ')';
               g.fillRect(px + Math.floor(AW.hash(tx, ty, 92) * 12), py + 8 + Math.floor(AW.hash(tx, ty, 93) * 5), 2, 1);
             }
-          }
-          var dep = Math.max(0, Math.min(1, (ty - seaTopRow) / 14));
-          if (dep > 0.02) {
-            g.fillStyle = 'rgba(6,18,30,' + (dep * 0.55).toFixed(2) + ')';
-            g.fillRect(px, py, 16, 16);
           }
           var upT = ty > 0 ? world.tiles[(ty - 1) * CFG.MW + tx] : 0;
           var lfT = tx > 0 ? world.tiles[ty * CFG.MW + tx - 1] : 0;
@@ -4382,11 +4375,11 @@ AW.Game = {};
           /* swimming: body tilted, legs kicking, soft halo so he reads as floating */
           var kick = Math.sin(t * 6.5) * 3;
           /* halo so he reads as suspended in the water */
-          g.globalAlpha = 0.30;
-          g.fillStyle = '#a8e2ea';
+          g.globalAlpha = 0.34;
+          g.fillStyle = '#03121a';
           g.beginPath();
-          if (g.ellipse) g.ellipse(sx, sy + 11, 12, 3.5, 0, 0, 6.3);
-          else g.arc(sx, sy + 11, 7, 0, 6.3);
+          if (g.ellipse) g.ellipse(sx, sy + 10, 9, 2.5, 0, 0, 6.3);
+          else g.arc(sx, sy + 10, 6, 0, 6.3);
           g.fill();
           g.globalAlpha = 1;
           /* kicking legs and fins, behind the body */
@@ -4410,11 +4403,13 @@ AW.Game = {};
           g.globalAlpha = 1;
           g.globalCompositeOperation = 'source-over';
           /* diving mask over the face */
-          g.fillStyle = '#2b4a52';
-          g.fillRect(-5, -9, 7, 2);
-          g.fillStyle = '#9fe4ef';
-          g.fillRect(-4, -9, 2, 1);
-          g.fillRect(-1, -9, 2, 1);
+          g.fillStyle = '#1d3a42';
+          g.fillRect(-6, -10, 9, 3);
+          g.fillStyle = '#bff2fa';
+          g.fillRect(-5, -10, 3, 2);
+          g.fillRect(0, -10, 3, 2);
+          g.fillStyle = '#7fd6e4';
+          g.fillRect(-5, -8, 8, 1);
           g.restore();
           /* bubbles trailing behind */
           g.fillStyle = 'rgba(200,240,245,0.45)';
@@ -4537,7 +4532,7 @@ AW.Game = {};
     if (!st || !st.inWater) return;
     var f = AW.Sea.viewFactor(st);
     if (f <= 0) return;
-    var top = 0.18 * f, bot = 1.0 * f;
+    var top = 0.14 * f, bot = 1.15 * f;
     var gr = g.createLinearGradient(0, 0, 0, CFG.VH);
     gr.addColorStop(0, 'rgba(24,86,112,' + Math.min(0.5, top).toFixed(2) + ')');
     gr.addColorStop(0.55, 'rgba(12,52,74,' + Math.min(0.6, (top + bot) * 0.5).toFixed(2) + ')');
