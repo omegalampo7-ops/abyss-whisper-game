@@ -1923,22 +1923,34 @@ AW.SeaArt = {};
       var cx = Math.round(co.x - cam.x), cy = Math.round(co.y - cam.y);
       var sway = Math.sin(t * 0.8 + co.x * 0.05) * 1.5;
       g.fillStyle = co.k === 0 ? '#8d3742' : (co.k === 1 ? '#a3552f' : '#6d3050');
+      var tip = co.k === 0 ? '#b5525c' : (co.k === 1 ? '#c47446' : '#8c4a70');
       if (co.k === 0) {
-        g.fillRect(cx - 1, cy - co.s, 2, co.s);
-        g.fillRect(cx - Math.round(co.s * 0.5) + sway, cy - co.s, 2, Math.round(co.s * 0.65));
-        g.fillRect(cx + Math.round(co.s * 0.5) + sway, cy - co.s * 0.8, 2, Math.round(co.s * 0.55));
-        g.fillRect(cx - Math.round(co.s * 0.5) + sway, cy - co.s, 3, 2);
-        g.fillRect(cx + Math.round(co.s * 0.5) + sway, cy - Math.round(co.s * 0.8), 3, 2);
+        /* branching fan coral */
+        g.fillRect(cx - 2, cy - Math.round(co.s * 0.55), 4, Math.round(co.s * 0.55));
+        g.fillRect(cx - Math.round(co.s * 0.55) + sway, cy - co.s, 3, Math.round(co.s * 0.5));
+        g.fillRect(cx + Math.round(co.s * 0.45) + sway, cy - Math.round(co.s * 0.85), 3, Math.round(co.s * 0.45));
+        g.fillRect(cx - 3 + sway, cy - Math.round(co.s * 0.55), 6, 3);
+        g.fillRect(cx + Math.round(co.s * 0.2) + sway, cy - Math.round(co.s * 0.6), 4, 2);
+        g.fillStyle = tip;
+        g.fillRect(cx - Math.round(co.s * 0.55) + sway, cy - co.s, 3, 2);
+        g.fillRect(cx + Math.round(co.s * 0.45) + sway, cy - Math.round(co.s * 0.85), 3, 2);
       } else if (co.k === 1) {
-        g.fillRect(cx - 1, cy - co.s, 2, co.s);
-        g.fillRect(cx - 4 + sway, cy - Math.round(co.s * 0.9), 8, 2);
-        g.fillRect(cx - 3 + sway, cy - Math.round(co.s * 0.9) - 3, 2, 3);
-        g.fillRect(cx + 2 + sway, cy - Math.round(co.s * 0.9) - 2, 2, 2);
+        /* flat table coral */
+        g.fillRect(cx - 2, cy - Math.round(co.s * 0.45), 4, Math.round(co.s * 0.45));
+        g.fillRect(cx - Math.round(co.s * 0.6) + sway, cy - Math.round(co.s * 0.6), Math.round(co.s * 1.2), 4);
+        g.fillRect(cx - Math.round(co.s * 0.35) + sway, cy - Math.round(co.s * 0.78), Math.round(co.s * 0.7), 3);
+        g.fillStyle = tip;
+        g.fillRect(cx - Math.round(co.s * 0.6) + sway, cy - Math.round(co.s * 0.6), Math.round(co.s * 1.2), 1);
       } else {
-        g.fillRect(cx - 1, cy - Math.round(co.s * 0.7), 2, Math.round(co.s * 0.7));
-        g.fillRect(cx - 3 + sway, cy - Math.round(co.s * 0.7), 6, 2);
-        g.fillRect(cx - 5 + sway, cy - Math.round(co.s * 0.7) - 2, 2, 2);
-        g.fillRect(cx + 3 + sway, cy - Math.round(co.s * 0.7) - 2, 2, 2);
+        /* tube coral */
+        for (var ct = -1; ct <= 1; ct++) {
+          var tx2 = cx + ct * 4 + sway;
+          var th = co.s - Math.abs(ct) * 3;
+          g.fillRect(tx2 - 1, cy - th, 3, th);
+          g.fillStyle = tip;
+          g.fillRect(tx2 - 1, cy - th, 3, 2);
+          g.fillStyle = co.k === 0 ? '#8d3742' : (co.k === 1 ? '#a3552f' : '#6d3050');
+        }
       }
     }
 
