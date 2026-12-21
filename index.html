@@ -4309,7 +4309,7 @@ AW.Game = {};
     /* catch-up: a weekly event whose day passed unplayed (slept through, or a modal ate it)
        opens on the next morning instead of being lost for good */
     var missed = null;
-    for (var d = st.day - 1; d >= 1; d--) {
+    for (var d = st.day - 1; d >= 1 && d >= st.day - 4; d--) {
       var evd = AW.Story.eventForDay(d);
       if (evd && !st.flags['event_' + evd.id]) { missed = evd; break; }
     }
