@@ -2269,8 +2269,8 @@ AW.SeaArt = {};
         var fx = Math.round(sx + fi.ox + wob - cam.x);
         var fy = Math.round(sy + fi.oy + Math.cos(t * 1.6 + fi.ph) * 2 - cam.y);
         var sz = Math.max(5, Math.round(fi.sz * fi.sc));
-        var L = fi.shp === 2 ? sz + 8 : sz + 3;         /* nose .. tail joint */
-        var H = fi.shp === 1 ? 3.4 : (fi.shp === 2 ? 1.3 : 2.2);
+        var L = fi.shp === 2 ? sz + 10 : sz + 7;         /* nose .. tail joint */
+        var H = fi.shp === 1 ? 2.9 : (fi.shp === 2 ? 1.3 : 2.2);
         var sway = Math.sin(t * 6 * fi.sp + fi.ph) * 1;
         function put(lx, ly, col) {
           var x = fi.flip ? fx + (L - lx) : fx + lx;
@@ -2295,11 +2295,11 @@ AW.SeaArt = {};
         put(dFin + 1, -Math.round(H) - 2, body);
         put(dFin + 2, -Math.round(H) - 1, body);
         /* tail: a triangle, 1px gap from the body, wagging */
-        for (var k = 0; k < 6; k++) {
-          var spread = Math.round(k * 0.85);
+        for (var k = 0; k < 4; k++) {
+          var spread = Math.min(2, 1 + Math.round(k * 0.45));
           var tx = -1 - k;
           for (var vy = -spread + sway; vy <= spread + sway; vy++) {
-            if (Math.abs(vy) <= spread) put(tx, Math.round(vy), k > 3 ? belly : body);
+            if (Math.abs(vy) <= spread) put(tx, Math.round(vy), k > 2 ? belly : body);
           }
         }
         /* eye: dark pixel and a one-pixel glint, on the head above the belly line */
