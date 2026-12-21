@@ -2083,7 +2083,11 @@ AW.SeaArt = {};
       var co = sea.corals[c];
       if (!vis(co.x, co.y, 24)) continue;
       var cy0 = Math.round(co.y - cam.y);
-      if (cy0 < 8 || cy0 > VH - 8) continue;   /* a clipped coral reads as a red dot */
+      var cx0 = Math.round(co.x - cam.x);
+      /* a coral cut by any screen edge reads as a coloured speck, so only draw
+         it when the whole thing (base to tip, side to side) is on screen */
+      if (cy0 < 26 || cy0 > VH - 26) continue;
+      if (cx0 < 26 || cx0 > VW - 26) continue;
       var cx = Math.round(co.x - cam.x), cy = Math.round(co.y - cam.y);
       var sway = Math.sin(t * 0.8 + co.x * 0.05) * 1.2;
       var main = co.k === 0 ? '#b05263' : (co.k === 1 ? '#c26b3e' : '#8f4a74');
