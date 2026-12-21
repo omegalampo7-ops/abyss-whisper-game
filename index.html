@@ -4759,15 +4759,22 @@ AW.Game = {};
     g.fillRect(0, 0, CFG.VW, CFG.VH);
   }
 
+  /* drawn on the visible canvas, after the scaled blit, so no leftover
+     buffer state (alpha, composite) can swallow it */
   function drawThirstWarn(g) {
     if (!G.warn || !G.warn.active) return;
-    var a = 0.10 + 0.30 * G.warn.pulse;
-    var gr = g.createRadialGradient(CFG.VW / 2, CFG.VH / 2, CFG.VH * 0.30, CFG.VW / 2, CFG.VH / 2, CFG.VH * 0.92);
-    gr.addColorStop(0, 'rgba(0,0,0,0)');
-    gr.addColorStop(0.62, 'rgba(120,8,8,' + (a * 0.35).toFixed(3) + ')');
-    gr.addColorStop(1, 'rgba(150,10,10,' + a.toFixed(3) + ')');
+    var w = g.canvas.width, h = g.canvas.height;
+    var a = 0.12 + 0.38 * G.warn.pulse;
+    var gr = g.createRadialGradient(w / 2, h / 2, h * 0.22, w / 2, h / 2, h * 0.72);
+    gr.addColorStop(0, 'rgba(120,0,0,0)');
+    gr.addColorStop(0.55, 'rgba(120,0,0,' + (a * 0.30).toFixed(3) + ')');
+    gr.addColorStop(1, 'rgba(150,6,6,' + a.toFixed(3) + ')');
+    g.save();
+    g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = 1;
     g.fillStyle = gr;
-    g.fillRect(0, 0, CFG.VW, CFG.VH);
+    g.fillRect(0, 0, w, h);
+    g.restore();
   }
 
   G.render = function () {
@@ -4793,7 +4800,6 @@ AW.Game = {};
     drawWeather(bctx);
     drawWaterTint(bctx);
     drawVignette(bctx);
-    drawThirstWarn(bctx);
 
     /* sanity wobble */
     var wob = 0;
@@ -4809,6 +4815,7 @@ AW.Game = {};
       dy += Math.cos(G.world.t * 5) * wob * 0.6;
     }
     ctx.drawImage(buf, dx, dy, dw, dh);
+    drawThirstWarn(ctx);
   };
 
   window.addEventListener('load', function () { G.boot(); });
