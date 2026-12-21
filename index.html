@@ -3715,12 +3715,29 @@ AW.Game = {};
           var upT = ty > 0 ? world.tiles[(ty - 1) * CFG.MW + tx] : 0;
           var lfT = tx > 0 ? world.tiles[ty * CFG.MW + tx - 1] : 0;
           var rtT = tx < CFG.MW - 1 ? world.tiles[ty * CFG.MW + tx + 1] : 0;
+          var wob = Math.round(Math.sin((tx + world.waterPhase * 0.7) * 0.55) * 1.5);
           if (!isW(upT)) {
-            g.fillStyle = 'rgba(6,10,13,0.8)'; g.fillRect(px, py, 16, 2);
-            g.fillStyle = 'rgba(89,162,148,0.22)'; g.fillRect(px, py + 2, 16, 1);
+            g.fillStyle = 'rgba(6,10,13,0.55)'; g.fillRect(px, py, 16, 2);
+            g.fillStyle = 'rgba(196,232,224,0.34)'; g.fillRect(px, py + 2 + wob, 16, 1);
+            g.fillStyle = 'rgba(89,162,148,0.20)'; g.fillRect(px, py + 4 + wob, 16, 1);
           }
-          if (!isW(lfT)) { g.fillStyle = 'rgba(6,10,13,0.65)'; g.fillRect(px, py, 1, 16); }
-          if (!isW(rtT)) { g.fillStyle = 'rgba(6,10,13,0.65)'; g.fillRect(px + 15, py, 1, 16); }
+          if (!isW(lfT)) { g.fillStyle = 'rgba(6,10,13,0.45)'; g.fillRect(px, py, 1, 16); }
+          if (!isW(rtT)) { g.fillStyle = 'rgba(6,10,13,0.45)'; g.fillRect(px + 15, py, 1, 16); }
+          var upD = ty > 0 && world.tiles[(ty - 1) * CFG.MW + tx] === AW.World.T.DEEP;
+          var dnD = ty < CFG.MH - 1 && world.tiles[(ty + 1) * CFG.MW + tx] === AW.World.T.DEEP;
+          var lfD = tx > 0 && world.tiles[ty * CFG.MW + tx - 1] === AW.World.T.DEEP;
+          var rtD = tx < CFG.MW - 1 && world.tiles[ty * CFG.MW + tx + 1] === AW.World.T.DEEP;
+          if (t === AW.World.T.WATER && (upD || dnD || lfD || rtD)) {
+            var grd = null;
+            if (dnD) { grd = g.createLinearGradient(0, py, 0, py + 16); }
+            else if (upD) { grd = g.createLinearGradient(0, py + 16, 0, py); }
+            else if (rtD) { grd = g.createLinearGradient(px, 0, px + 16, 0); }
+            else { grd = g.createLinearGradient(px + 16, 0, px, 0); }
+            grd.addColorStop(0, 'rgba(9,24,36,0)');
+            grd.addColorStop(1, 'rgba(9,24,36,0.55)');
+            g.fillStyle = grd;
+            g.fillRect(px, py, 16, 16);
+          }
         } else if (t === AW.World.T.STONE) {
           g.drawImage(A.stone, px, py);
         } else if (t === AW.World.T.RUIN) {
@@ -3730,7 +3747,7 @@ AW.Game = {};
         }
         /* scattered ground detail: deterministic per tile, breaks repetition */
         var h = AW.hash(tx, ty, 91);
-        if (h < 0.3) {
+        if (h < 0.3 && !isW(t)) {
           var dx = px + Math.floor(AW.hash(tx, ty, 17) * 14);
           var dy = py + Math.floor(AW.hash(tx, ty, 23) * 13);
           g.globalAlpha = 0.5;
@@ -3962,6 +3979,23 @@ AW.Game = {};
     }
   }
 
+  function drawWaterTint(g) {
+    var st = G.st;
+    if (!st || !st.inWater) return;
+    var f = AW.Sea.viewFactor(st);
+    if (f <= 0) return;
+    g.fillStyle = 'rgba(12,52,74,' + Math.min(0.62, f).toFixed(2) + ')';
+    g.fillRect(0, 0, CFG.VW, CFG.VH);
+    var tt = (G.t || 0);
+    g.globalAlpha = 0.06;
+    g.fillStyle = '#bfeef0';
+    for (var i = 0; i < 5; i++) {
+      var yy = ((tt * 14 + i * 97) % (CFG.VH + 60)) - 30;
+      g.fillRect(0, yy, CFG.VW, 2);
+    }
+    g.globalAlpha = 1;
+  }
+
   function drawVignette(g) {
     var st = G.st;
     var vig = 0.10 + (st ? (1 - st.needs.sanity / 100) * 0.35 : 0.08);
@@ -3984,6 +4018,7 @@ AW.Game = {};
     drawWorldLayer(bctx, cam);
     drawLighting(bctx, cam);
     drawWeather(bctx);
+    drawWaterTint(bctx);
     drawVignette(bctx);
 
     /* sanity wobble */
