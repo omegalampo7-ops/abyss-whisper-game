@@ -4223,11 +4223,18 @@ AW.Game = {};
           var upT = ty > 0 ? world.tiles[(ty - 1) * CFG.MW + tx] : 0;
           var lfT = tx > 0 ? world.tiles[ty * CFG.MW + tx - 1] : 0;
           var rtT = tx < CFG.MW - 1 ? world.tiles[ty * CFG.MW + tx + 1] : 0;
-          var wob = Math.round(Math.sin((tx + world.waterPhase * 0.7) * 0.55) * 1.5);
           if (!isW(upT)) {
-            g.fillStyle = 'rgba(6,10,13,0.55)'; g.fillRect(px, py, 16, 2);
-            g.fillStyle = 'rgba(196,232,224,0.34)'; g.fillRect(px, py + 2 + wob, 16, 1);
-            g.fillStyle = 'rgba(89,162,148,0.20)'; g.fillRect(px, py + 4 + wob, 16, 1);
+            /* wet sand lip: a broken 3-5px profile instead of one straight tile edge */
+            for (var cxi = 0; cxi < 4; cxi++) {
+              var colX = px + cxi * 4;
+              var lipH = 1 + Math.round(Math.abs(Math.sin((tx * 4 + cxi) * 0.9 + world.waterPhase * 0.4)) * 3);
+              g.fillStyle = 'rgba(58,54,40,0.85)';
+              g.fillRect(colX, py, 4, lipH);
+              g.fillStyle = 'rgba(196,232,224,0.30)';
+              g.fillRect(colX, py + lipH, 4, 1);
+              g.fillStyle = 'rgba(89,162,148,0.18)';
+              g.fillRect(colX, py + lipH + 1, 4, 1);
+            }
           }
           if (!isW(lfT)) { g.fillStyle = 'rgba(6,10,13,0.45)'; g.fillRect(px, py, 1, 16); }
           if (!isW(rtT)) { g.fillStyle = 'rgba(6,10,13,0.45)'; g.fillRect(px + 15, py, 1, 16); }
@@ -4257,6 +4264,18 @@ AW.Game = {};
       AW.SeaArt.drawFish(g, world, cam, G.st, G.t || 0);
       AW.SeaArt.drawCritters(g, world, cam, G.st, G.t || 0);
     }
+  }
+
+  function drawPropShadow(g, p, sx, sy) {
+    if (p.type !== 'tree' && p.type !== 'deadtree') return;
+    var w = p.type === 'tree' ? 13 : 9;
+    g.globalAlpha = 0.34;
+    g.fillStyle = '#050a08';
+    g.beginPath();
+    if (g.ellipse) g.ellipse(sx, sy + 2, w, 4, 0, 0, 6.3);
+    else g.arc(sx, sy + 2, w * 0.7, 0, 6.3);
+    g.fill();
+    g.globalAlpha = 1;
   }
 
   function propImage(p, t) {
@@ -4356,6 +4375,7 @@ AW.Game = {};
       if (it2.kind === 'prop') {
         var img = propImage(o, t);
         if (!img) continue;
+        drawPropShadow(g, o, sx, sy);
         /* anchor props so their base sits on the tile */
         g.drawImage(img, sx - (img.width >> 1), sy - img.height + (o.type === 'tree' || o.type === 'deadtree' ? 10 : 6));
       } else if (it2.kind === 'node') {
@@ -4402,6 +4422,12 @@ AW.Game = {};
           g.fillRect(-6, -14, 5, 1);
           g.globalAlpha = 1;
           g.globalCompositeOperation = 'source-over';
+          /* hood over the old brim so he reads as a diver, not a straw hat */
+          g.fillStyle = '#16242b';
+          g.fillRect(-7, -14, 14, 4);
+          g.fillRect(-5, -16, 10, 2);
+          g.fillStyle = '#22343d';
+          g.fillRect(-6, -14, 12, 1);
           /* diving mask over the face */
           g.fillStyle = '#1d3a42';
           g.fillRect(-6, -10, 9, 3);
