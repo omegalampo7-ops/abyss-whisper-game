@@ -1763,11 +1763,11 @@ AW.SeaArt = {};
         var h = AW.hash(tx, ty, 733);
         var px = tx * T + 8, py = ty * T + 8;
         var deep = isDeep(tx, ty);
-        if (h < 0.30) {
+        if (h < 0.155) {
           sea.weeds.push({
             x: px + Math.floor(AW.hash(tx, ty, 11) * 10) - 5,
             y: py + Math.floor(AW.hash(tx, ty, 12) * 10) - 4,
-            h: 16 + Math.floor(AW.hash(tx, ty, 13) * 34) + (deep ? 14 : 0),
+            h: 12 + Math.floor(AW.hash(tx, ty, 13) * 26) + (deep ? 10 : 0),
             kind: Math.floor(AW.hash(tx, ty, 14) * 4),
             ph: AW.hash(tx, ty, 15) * 6.28
           });
@@ -1790,7 +1790,7 @@ AW.SeaArt = {};
         fish.push({
           ox: Math.floor(AW.hash(i, f, 61) * 30) - 15,
           oy: Math.floor(AW.hash(i, f, 62) * 20) - 10,
-          sz: 3 + Math.floor(AW.hash(i, f, 63) * 3),
+          sz: 4 + Math.floor(AW.hash(i, f, 63) * 4),
           ph: AW.hash(i, f, 64) * 6.28,
           sp: 0.6 + AW.hash(i, f, 65) * 0.8
         });
@@ -1904,11 +1904,14 @@ AW.SeaArt = {};
       var rk = sea.rocks[r];
       if (!vis(rk.x, rk.y, 24)) continue;
       var x = Math.round(rk.x - cam.x), y = Math.round(rk.y - cam.y);
-      g.fillStyle = '#0f2b33';
-      g.fillRect(x - rk.s, y - rk.s * 0.6, rk.s * 2, rk.s * 1.2);
-      g.fillStyle = '#1a3f46';
-      g.fillRect(x - rk.s + 1, y - rk.s * 0.6 - 1, rk.s * 2 - 2, 2);
-      if (rk.k === 1) { g.fillStyle = '#25545a'; g.fillRect(x - 2, y - rk.s * 0.6 - 3, 2, 3); }
+      g.fillStyle = '#0d242c';
+      g.fillRect(x - rk.s, y - 2, rk.s * 2, 4);
+      g.fillRect(x - Math.floor(rk.s * 0.7), y - 5, Math.floor(rk.s * 1.4), 4);
+      g.fillRect(x - Math.floor(rk.s * 0.35), y - 7, Math.floor(rk.s * 0.7), 3);
+      g.fillStyle = '#1c4149';
+      g.fillRect(x - Math.floor(rk.s * 0.7), y - 5, Math.floor(rk.s * 1.4), 1);
+      g.fillRect(x - Math.floor(rk.s * 0.35), y - 7, Math.floor(rk.s * 0.7), 1);
+      if (rk.k === 1) { g.fillStyle = '#2b5f5a'; g.fillRect(x + 1, y - 9, 2, 3); g.fillRect(x + 3, y - 8, 1, 2); }
     }
 
     /* coral: three silhouettes, red-brown against the blue */
@@ -1920,17 +1923,20 @@ AW.SeaArt = {};
       g.fillStyle = co.k === 0 ? '#7a2f38' : (co.k === 1 ? '#8f4a2e' : '#5e2a45');
       if (co.k === 0) {
         g.fillRect(cx - 1, cy - co.s, 2, co.s);
-        g.fillRect(cx - co.s * 0.6 + sway, cy - co.s, 2, co.s * 0.7);
-        g.fillRect(cx + co.s * 0.6 + sway, cy - co.s * 0.8, 2, co.s * 0.6);
+        g.fillRect(cx - Math.round(co.s * 0.5) + sway, cy - co.s, 2, Math.round(co.s * 0.65));
+        g.fillRect(cx + Math.round(co.s * 0.5) + sway, cy - co.s * 0.8, 2, Math.round(co.s * 0.55));
+        g.fillRect(cx - Math.round(co.s * 0.5) + sway, cy - co.s, 3, 2);
+        g.fillRect(cx + Math.round(co.s * 0.5) + sway, cy - Math.round(co.s * 0.8), 3, 2);
       } else if (co.k === 1) {
-        g.beginPath();
-        g.moveTo(cx - co.s * 0.5, cy);
-        g.lineTo(cx, cy - co.s * 1.2);
-        g.lineTo(cx + co.s * 0.5, cy);
-        g.closePath(); g.fill();
-      } else {
         g.fillRect(cx - 1, cy - co.s, 2, co.s);
-        g.fillRect(cx - 3 + sway, cy - co.s * 0.7, 6, 2);
+        g.fillRect(cx - 4 + sway, cy - Math.round(co.s * 0.9), 8, 2);
+        g.fillRect(cx - 3 + sway, cy - Math.round(co.s * 0.9) - 3, 2, 3);
+        g.fillRect(cx + 2 + sway, cy - Math.round(co.s * 0.9) - 2, 2, 2);
+      } else {
+        g.fillRect(cx - 1, cy - Math.round(co.s * 0.7), 2, Math.round(co.s * 0.7));
+        g.fillRect(cx - 3 + sway, cy - Math.round(co.s * 0.7), 6, 2);
+        g.fillRect(cx - 5 + sway, cy - Math.round(co.s * 0.7) - 2, 2, 2);
+        g.fillRect(cx + 3 + sway, cy - Math.round(co.s * 0.7) - 2, 2, 2);
       }
     }
 
@@ -1961,16 +1967,23 @@ AW.SeaArt = {};
       var s = sea.schools[i];
       var sx = (s.px0 == null ? s.cx : s.px0), sy = (s.py0 == null ? s.cy : s.py0);
       if (sx - cam.x < -120 || sy - cam.y < -120 || sx - cam.x > VW + 120 || sy - cam.y > VH + 120) continue;
-      g.fillStyle = tints[s.tint % 3];
+      var body = tints[s.tint % 3];
       for (var f = 0; f < s.fish.length; f++) {
         var fi = s.fish[f];
         var wob = Math.sin(t * 2.2 * fi.sp + fi.ph) * 3;
         var fx = Math.round(sx + fi.ox + wob - cam.x);
         var fy = Math.round(sy + fi.oy + Math.cos(t * 1.6 + fi.ph) * 2 - cam.y);
         var sz = fi.sz;
+        g.fillStyle = 'rgba(4,16,22,0.55)';
+        g.fillRect(fx - 1, fy + 2, sz + 3, 1);
+        g.fillStyle = body;
         g.fillRect(fx, fy, sz + 1, 2);
+        g.fillRect(fx + 1, fy - 1, sz - 1, 1);
+        g.fillStyle = '#d8f2e6';
+        g.fillRect(fx + sz - 1, fy, 1, 1);
+        g.fillStyle = 'rgba(4,16,22,0.7)';
+        g.fillRect(fx - 2, fy, 2, 1);
         g.fillRect(fx - 2, fy + 1, 2, 1);
-        if (sz > 4) { g.fillRect(fx + 1, fy - 1, 1, 1); }
       }
     }
   };
@@ -4257,8 +4270,16 @@ AW.Game = {};
     var cam = { x: Math.round(G.cam.x), y: Math.round(G.cam.y) };
     bctx.fillStyle = '#04060a';
     bctx.fillRect(0, 0, CFG.VW, CFG.VH);
+    var z = (G.st && G.st.inWater) ? 1.26 : 1;
+    if (z !== 1) {
+      bctx.save();
+      bctx.translate(CFG.VW / 2, CFG.VH / 2);
+      bctx.scale(z, z);
+      bctx.translate(-CFG.VW / 2, -CFG.VH / 2);
+    }
     drawWorldLayer(bctx, cam);
     drawLighting(bctx, cam);
+    if (z !== 1) bctx.restore();
     if (AW.SeaArt && G.st && G.st.inWater) AW.SeaArt.drawBack(bctx, G.world, cam, G.st, G.t || 0);
     drawWeather(bctx);
     drawWaterTint(bctx);
