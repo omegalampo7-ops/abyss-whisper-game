@@ -1628,8 +1628,8 @@ AW.World = {};
     function inSea(px, py) {
       var tx = Math.floor(px / T), ty = Math.floor(py / T);
       if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return false;
-      var t = tiles[ty * MW + tx];
-      return t === W.T.WATER || t === W.T.DEEP;
+      /* the sea is the band of rows in the south only: the pond and the stream are fresh water */
+      return ty >= seaTop - 1;
     }
     world.props = world.props.filter(function (p) { return !inSea(p.x, p.y); });
     world.nodes = world.nodes.filter(function (n) { return !inSea(n.x, n.y); });
