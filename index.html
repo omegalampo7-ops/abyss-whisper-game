@@ -1154,7 +1154,7 @@ AW.Data = {};
     hungerPerDay: 20, thirstPerDay: 24, fatiguePerDay: 13,
     sanityNight: 6, sanityLowHealth: 3,
     moveSpeed: 62, runSpeed: 96,
-    interactRange: 26
+    interactRange: 34
   };
 })();
 
@@ -2727,6 +2727,31 @@ AW.UI = {};
     }
   }
 
+
+  /* ---------------- chapter one ending ---------------- */
+  U.showChapterEnd = function (st) {
+    AW.Game.modal = 'chapterend';
+    var sum = AW.Story.choiceSummary(st);
+    var o = openOverlay('modal');
+    var box = el('div', 'box wide');
+    box.appendChild(el('h3', 'beat-sub', 'اليوم ' + AW.dig(st.day)));
+    box.appendChild(el('h1', 'chapter', 'نهاية الفصل الأول'));
+    box.appendChild(el('p', 'lore', 'خمسة وثلاثون يومًا في الغابة. عدّيتُ كل خطوة، وكتبتُ كل ما رأيته.'));
+    box.appendChild(el('p', 'lore', 'الغابة لم تأخذني. لكنها عرفت اسمي.'));
+    box.appendChild(el('h3', null, 'ما حملته معي'));
+    box.appendChild(el('p', 'jentry', '• الرحمة: ' + AW.dig(sum.mercy) + ' · الجوع: ' + AW.dig(sum.hunger) + ' · البصيرة: ' + AW.dig(sum.sight)));
+    box.appendChild(el('p', 'jentry', '• أيام بقيتُ فيها: ' + AW.dig(st.day - 1) + ' · من ' + AW.dig(AW.CFG.TOTAL_DAYS)));
+    box.appendChild(el('h3', null, 'ما بعد ذلك'));
+    box.appendChild(el('p', 'lore', 'الفصل الثاني — «الهمسات» — يبدأ عند اليوم السادس والثلاثين: المحيط يُفتح، والغابة تبقى أشدّ عداءً.'));
+    var b = el('button', 'btn primary noblock', 'أكمل اللعب');
+    b.addEventListener('click', function () { AW.Game.closeModal(); });
+    box.appendChild(b);
+    var j = el('button', 'btn ghost noblock', 'اليوميات');
+    j.addEventListener('click', function () { U.showJournal(); });
+    box.appendChild(j);
+    o.appendChild(box);
+  };
+
   /* ---------------- death ---------------- */
   U.showDeath = function (st) {
     hud.style.display = 'none';
@@ -3104,7 +3129,11 @@ AW.Game = {};
     }
     var beat = AW.Story.checkBeat(st);
     if (beat) { AW.UI.showBeat(beat); return; }
-    if (st.day === 34) AW.UI.dialog('نهاية الفصل الأول', 'ثلاثة وثلاثون يومًا. الغابة ما زالت واقفة، وأنا ما زلت أعدّ.\nما تحت الماء ينتظر.');
+    if (st.day >= 36 && !st.flags.chapter1_done) {
+      st.flags.chapter1_done = 1;
+      AW.UI.showChapterEnd(st);
+      return;
+    }
   };
 
   G.chooseEventChoice = function (i) {
