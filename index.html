@@ -33,8 +33,8 @@ html, body {
 .hud-top { font-size: 14px; }
 .hud-top .lbl { font-size: 11px; color: #5f7370; }
 .hud-top .num { font-size: 19px; font-weight: 700; color: #e6ddc6; letter-spacing: 1px; }
-.hud-top .clock { color: #7f9491; font-size: 12px; }
-.hud-top .wx { color: #4f7f74; font-size: 12px; margin-inline-start: auto; }
+.hud-top .clock { color: #9fb3ae; font-size: 13px; text-shadow: 0 1px 2px rgba(0,0,0,0.9); white-space: nowrap; }
+.hud-top .wx { color: #6fa294; font-size: 13px; margin-inline-start: auto; text-shadow: 0 1px 2px rgba(0,0,0,0.9); white-space: nowrap; }
 #hud.night .hud-top .clock { color: #4a7f92; }
 
 .bars {
@@ -577,6 +577,36 @@ AW.Art = { cache: {}, ready: false };
     return c;
   }
 
+  function shellArt(seed) {
+    var c = newCanvas(14, 12), g = AW.ctx(c), rng = AW.rng(seed);
+    for (var i = 0; i < 2; i++) {
+      var x = 2 + i * 6, y = 4 + ((rng() * 2) | 0);
+      g.fillStyle = P.d2;
+      g.fillRect(x, y + 3, 7, 2);
+      g.fillStyle = i === 0 ? P.bone : P.bone2;
+      g.fillRect(x, y + 1, 7, 3);
+      g.fillRect(x + 1, y, 5, 1);
+      g.fillStyle = P.bone2;
+      g.fillRect(x + 3, y, 1, 4);
+      g.fillRect(x + 1, y + 2, 1, 2);
+      g.fillRect(x + 5, y + 2, 1, 2);
+    }
+    return c;
+  }
+
+  function kelpArt(seed) {
+    var c = newCanvas(14, 12), g = AW.ctx(c), rng = AW.rng(seed);
+    for (var i = 0; i < 3; i++) {
+      var x = 3 + i * 4 + ((rng() * 2) | 0);
+      var hh = 6 + ((rng() * 4) | 0);
+      g.fillStyle = i === 1 ? P.g : P.g2;
+      g.fillRect(x, 11 - hh, 2, hh);
+      g.fillRect(x - 1, 11 - hh + 1, 1, 2);
+      g.fillRect(x + 2, 11 - hh + 3, 1, 2);
+    }
+    return c;
+  }
+
   function mushroom(seed) {
     var c = newCanvas(14, 12), g = AW.ctx(c), rng = AW.rng(seed);
     for (var i = 0; i < 3; i++) {
@@ -944,6 +974,8 @@ AW.Art = { cache: {}, ready: false };
     A.rocks = [rock(83, false), rock(89, false), rock(97, true)];
     A.grass = [grass(101), grass(103), grass(107)];
     A.mushroom = mushroom(109);
+    A.shell = shellArt(151);
+    A.kelp = kelpArt(157);
     A.reeds = reeds(113);
     A.fireOff = campfireOff();
     A.fire = [];
@@ -1533,6 +1565,13 @@ AW.World = {};
     node('fiber', landmarks.camp.tx - 2, landmarks.camp.ty + 4, 5);
     node('mushroom', landmarks.camp.tx + 2, landmarks.camp.ty + 5, 3);
 
+    /* ---- shore resources: shells on the sand, kelp in the shallows ---- */
+    for (var sx4 = 4; sx4 < MW - 4; sx4++) {
+      var sandRow2 = seaTop - 1 + seaEdge(sx4);
+      if (AW.hash(sx4, 3, 811) < 0.22) node('shell', sx4, sandRow2, 3);
+      if (AW.hash(sx4, 5, 812) < 0.16) node('kelp', sx4, sandRow2 + 2, 4);
+    }
+
     /* player start */
     world.spawn = { x: landmarks.camp.tx * T + T / 2, y: (landmarks.camp.ty + 3) * T + T / 2 };
 
@@ -1864,18 +1903,31 @@ AW.SeaArt = {};
     for (var i = 0; i < 4; i++) {
       var bx = ((i * 143 + t * 5) % (VW + 180)) - 90;
       var sway = Math.sin(t * 0.3 + i * 1.7) * 12;
-      var wTop = 22 + (i % 3) * 14;
-      var wBot = wTop + 40 + (i % 2) * 22;
-      /* soft edge: three nested quads, widest and faintest outside */
-      for (var layer = 2; layer >= 0; layer--) {
-        var spread = layer * 10;
-        var a = (0.05 + layer * 0.045);
-        g.fillStyle = 'rgba(150,220,235,' + a.toFixed(3) + ')';
+      var wTop = 26 + (i % 3) * 16;
+      var wBot = wTop + 46 + (i % 2) * 24;
+      var bands = 10;
+      var fadeTo = VH * 0.6;
+      for (var bi = 0; bi < bands; bi++) {
+        var y0 = -20 + (fadeTo + 20) * (bi / bands);
+        var y1 = -20 + (fadeTo + 20) * ((bi + 1) / bands);
+        var frac = bi / bands;
+        var a = 0.16 * (1 - frac) * (1 - frac);
+        if (a < 0.004) continue;
+        var t0 = bi / bands, t1 = (bi + 1) / bands;
+        var lx0 = bx + sway + (wBot - wTop) * t0 * 0.5;
+        var lx1 = bx + sway + (wBot - wTop) * t1 * 0.5;
+        var ww0 = wTop + (wBot - wTop) * t0;
+        var ww1 = wTop + (wBot - wTop) * t1;
+        var hg = g.createLinearGradient(lx0, 0, lx0 + ww0, 0);
+        hg.addColorStop(0, 'rgba(150,220,235,0)');
+        hg.addColorStop(0.45, 'rgba(160,228,240,' + a.toFixed(3) + ')');
+        hg.addColorStop(1, 'rgba(150,220,235,0)');
+        g.fillStyle = hg;
         g.beginPath();
-        g.moveTo(bx + sway - spread, -20);
-        g.lineTo(bx + wTop + sway + spread, -20);
-        g.lineTo(bx + wBot + sway * 2 + spread * 1.6, VH * 0.95);
-        g.lineTo(bx + 18 + sway * 2 - spread * 1.6, VH * 0.95);
+        g.moveTo(lx0, y0);
+        g.lineTo(lx0 + ww0, y0);
+        g.lineTo(lx1 + ww1, y1);
+        g.lineTo(lx1, y1);
         g.closePath();
         g.fill();
       }
@@ -3551,7 +3603,9 @@ AW.Game = {};
       flintrock: { id: 'flint', n: 1 },
       mushroom: { id: 'mushroom', n: 1 },
       reeds: { id: 'fiber', n: 1 },
-      deadwood: { id: 'wood', n: 1 }
+      deadwood: { id: 'wood', n: 1 },
+      shell: { id: 'shell', n: 1 },
+      kelp: { id: 'kelp', n: 1 }
     };
     var y = yieldMap[n.kind] || { id: 'fiber', n: 1 };
     /* the axe speeds up wood/fiber gathering */
@@ -3850,7 +3904,7 @@ AW.Game = {};
         var nm = { campfire: G.st.campfireLit ? 'النار' : 'إشعال النار', tent: 'الخيمة', shrine: 'المزار', cave: 'الكهف', bones: 'العظام', face: 'الشجرة ذات الوجه' };
         G.prompt = nm[G.nearProp.interact] || 'تفاعل';
       } else if (G.interactTarget === 'node') {
-        var yn = { bush: 'توت', fiber: 'ليف', rock: 'حجر', flintrock: 'صوّان', mushroom: 'فطر', reeds: 'قصب', deadwood: 'خشب' };
+        var yn = { bush: 'توت', fiber: 'ليف', rock: 'حجر', flintrock: 'صوّان', mushroom: 'فطر', reeds: 'قصب', deadwood: 'خشب', shell: 'صدفة', kelp: 'عشب بحري' };
         G.prompt = 'جمع ' + (yn[G.nearNode.kind] || 'شيء');
       } else if (st.nearWater) {
         G.prompt = (AW.Inv.count(st, 'waterskin') > 0 && AW.Inv.count(st, 'water') < 4) ? 'ملء القربة' :
@@ -3994,6 +4048,18 @@ AW.Game = {};
           g.drawImage(img, px, py);
           /* depth darkens with distance from the shoreline, so there is no hard band */
           var seaTopRow = CFG.MH - 16;
+          /* the sea floor: sand and gravel at the bottom of the map */
+          if (ty >= CFG.MH - 3) {
+            var floorA = ty === CFG.MH - 3 ? 0.55 : 1;
+            g.fillStyle = 'rgba(46,44,34,' + floorA + ')';
+            g.fillRect(px, py + 4, 16, 12);
+            g.fillStyle = 'rgba(66,62,46,' + floorA + ')';
+            g.fillRect(px, py + 4, 16, 2);
+            if (AW.hash(tx, ty, 91) < 0.5) {
+              g.fillStyle = 'rgba(88,84,64,' + floorA + ')';
+              g.fillRect(px + Math.floor(AW.hash(tx, ty, 92) * 12), py + 8 + Math.floor(AW.hash(tx, ty, 93) * 5), 2, 1);
+            }
+          }
           var dep = Math.max(0, Math.min(1, (ty - seaTopRow) / 14));
           if (dep > 0.02) {
             g.fillStyle = 'rgba(6,18,30,' + (dep * 0.55).toFixed(2) + ')';
@@ -4064,6 +4130,8 @@ AW.Game = {};
       case 'mushroom': return A.mushroom;
       case 'reeds': return A.reeds;
       case 'deadwood': return A.rocks[1];
+      case 'shell': return A.shell;
+      case 'kelp': return A.kelp;
     }
     return null;
   }
@@ -4147,10 +4215,33 @@ AW.Game = {};
         if (G.gatherAnim > 0) frame = A.char.gather[0];
         else if (pl.moving) frame = A.char.walk[Math.floor(pl.anim) % 4];
         else frame = A.char.idle[Math.floor(t * 1.4) % 2];
-        g.save();
-        if (pl.dir < 0) { g.translate(sx, sy); g.scale(-1, 1); g.drawImage(frame, -8, -26); }
-        else g.drawImage(frame, sx - 8, sy - 26);
-        g.restore();
+        if (G.st.inWater) {
+          /* swimming: body tilted, legs kicking, soft halo so he reads as floating */
+          var kick = Math.sin(t * 7) * 2;
+          g.globalAlpha = 0.22;
+          g.fillStyle = '#9fd8e0';
+          g.beginPath();
+          if (g.ellipse) g.ellipse(sx, sy + 9, 10, 3, 0, 0, 6.3);
+          else g.arc(sx, sy + 9, 6, 0, 6.3);
+          g.fill();
+          g.globalAlpha = 1;
+          g.save();
+          g.translate(sx, sy - 8);
+          g.rotate((pl.dir > 0 ? 1 : -1) * 0.26);
+          g.drawImage(frame, -8, -14);
+          g.restore();
+          g.fillStyle = '#2c3b40';
+          g.fillRect(sx - 3, sy - 4 + kick, 2, 6);
+          g.fillRect(sx + 2, sy - 4 - kick, 2, 6);
+          g.fillStyle = '#3f7078';
+          g.fillRect(sx - 4, sy + 2 + kick, 4, 2);
+          g.fillRect(sx + 1, sy + 2 - kick, 4, 2);
+        } else {
+          g.save();
+          if (pl.dir < 0) { g.translate(sx, sy); g.scale(-1, 1); g.drawImage(frame, -8, -26); }
+          else g.drawImage(frame, sx - 8, sy - 26);
+          g.restore();
+        }
         /* torch light sprite */
         if (G.st.torchFuel > 0) {
           g.fillStyle = 'rgba(217,163,85,0.55)';
