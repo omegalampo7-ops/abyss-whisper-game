@@ -4075,14 +4075,26 @@ AW.Game = {};
   };
 
   /* ---------------- day rollover ---------------- */
+  /* chapter one's ending never eats the last weekly event:
+     if day 35's event has not been played yet, it opens first and the ending follows */
+  G.closeChapterOne = function (st) {
+    st.flags.chapter1_done = 1;
+    G.saveNow();
+    var ev = AW.Story.eventForDay(35);
+    if (ev && !st.flags['event_' + ev.id]) {
+      st.flags.chapterEndPending = 1;
+      AW.UI.showEvent(ev);
+      return;
+    }
+    AW.UI.showChapterEnd(st);
+  };
+
   G.onNewDay = function () {
     var st = G.st;
     G.saveNow();
     /* chapter one closes first: nothing else may pre-empt its ending screen */
     if (st.day >= 36 && !st.flags.chapter1_done) {
-      st.flags.chapter1_done = 1;
-      G.saveNow();
-      AW.UI.showChapterEnd(st);
+      G.closeChapterOne(st);
       return;
     }
 
@@ -4113,6 +4125,10 @@ AW.Game = {};
   G.afterEvent = function () {
     G.closeModal();
     G.saveNow();
+    if (G.st.flags.chapterEndPending) {
+      G.st.flags.chapterEndPending = 0;
+      AW.UI.showChapterEnd(G.st);
+    }
   };
 
   G.saveNow = function () {
@@ -4243,9 +4259,7 @@ AW.Game = {};
         }
         /* chapter one closes while the counter still reads day 35 */
         if (st.day === 35 && st.dayTime >= 0.985 && !st.flags.chapter1_done) {
-          st.flags.chapter1_done = 1;
-          G.saveNow();
-          AW.UI.showChapterEnd(st);
+          G.closeChapterOne(st);
         }
       }
       if (rolled === 'newday') G.onNewDay();
