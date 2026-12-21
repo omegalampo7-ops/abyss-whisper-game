@@ -1826,7 +1826,7 @@ AW.SeaArt = {};
             kind: Math.floor(AW.hash(tx, ty, 14) * 4),
             ph: AW.hash(tx, ty, 15) * 6.28,
             lean: (AW.hash(tx, ty, 31) - 0.5) * 10,
-            wid: 1 + Math.floor(AW.hash(tx, ty, 32) * 3)
+            wid: 1 + Math.floor(AW.hash(tx, ty, 32) * 4)
           });
         } else if (h >= 0.42 && h < 0.45 && (nearFloor || nearShore)) {
           sea.rocks.push({ x: px + Math.floor(AW.hash(tx, ty, 26) * 8) - 4, y: py + Math.floor(AW.hash(tx, ty, 27) * 8) - 4, s: 3 + Math.floor(AW.hash(tx, ty, 16) * 7), k: Math.floor(AW.hash(tx, ty, 17) * 3) });
@@ -1850,7 +1850,7 @@ AW.SeaArt = {};
           sz: 6 + Math.floor(AW.hash(i, f, 63) * 5),
           ph: AW.hash(i, f, 64) * 6.28,
           sp: 0.6 + AW.hash(i, f, 65) * 0.8,
-          sc: [0.6, 0.85, 1.1][Math.floor(AW.hash(i, f, 67) * 3)],
+          sc: [0.55, 0.8, 1.2][Math.floor(AW.hash(i, f, 67) * 3)],
           shp: Math.floor(AW.hash(i, f, 68) * 3),
           flip: AW.hash(i, f, 69) < 0.5
         });
@@ -2106,7 +2106,7 @@ AW.SeaArt = {};
         g.fillStyle = col;
         for (var sgi = 0; sgi < segs; sgi++) {
           var fy = wy - sgi * (wd.h / segs);
-          var off = Math.sin(t * 1.2 + wd.ph + sgi * 0.6) * (sgi * 0.55) + wd.lean * (sgi / segs) * 0.5 + spread * sgi + (curl ? Math.sin(sgi * 1.4 + wd.ph) * 2 : 0);
+          var off = Math.sin(t * 1.2 + wd.ph + sgi * 0.6) * (sgi * 0.75) + wd.lean * (sgi / segs) * 0.5 + spread * sgi + (curl ? Math.sin(sgi * 1.4 + wd.ph) * 2 : 0);
           var ww = Math.max(1, bw - Math.floor(sgi / 3));
           g.fillRect(Math.round(wx + bx + off), Math.round(fy), ww, segH);
         }
@@ -2123,15 +2123,15 @@ AW.SeaArt = {};
         }
       } else if (wd.kind === 2) {
         /* forked: two blades that split from the base */
-        blade(-1, 2, 0.9, false);
-        blade(2, 2, -0.7, false);
+        blade(-1, 2, 1.7, false);
+        blade(3, 2, -1.4, false);
       } else {
         /* curled with small side leaves */
         blade(0, Math.max(1, wd.wid - 1), 0, true);
         g.fillStyle = '#3f7a44';
         for (var lv = 2; lv < segs; lv += 2) {
           var lx = wx + Math.sin(t * 1.2 + wd.ph + lv * 0.6) * (lv * 0.55) + wd.lean * (lv / segs) * 0.5;
-          g.fillRect(Math.round(lx + (lv % 4 === 0 ? -2 : 2)), Math.round(wy - lv * (wd.h / segs)), 2, 1);
+          g.fillRect(Math.round(lx + (lv % 4 === 0 ? -3 : 3)), Math.round(wy - lv * (wd.h / segs)), 2, 2);
         }
       }
     }
@@ -2230,14 +2230,14 @@ AW.SeaArt = {};
           g.fillRect(bx, fy, sz + 1, 3);
           g.fillRect(bx + 1, fy - 1, sz - 2, 1);
         } else if (fi.shp === 1) {
-          /* round-bodied */
-          g.fillRect(bx, fy - 1, sz, 5);
-          g.fillRect(bx + 1, fy - 2, sz - 3, 1);
-          g.fillRect(bx + 1, fy + 4, sz - 3, 1);
+          /* round-bodied: tall and stubby */
+          g.fillRect(bx, fy - 2, sz - 1, 7);
+          g.fillRect(bx + 1, fy - 3, sz - 3, 1);
+          g.fillRect(bx + 1, fy + 5, sz - 3, 1);
         } else {
-          /* long eel-slim */
-          g.fillRect(bx - 1, fy + 1, sz + 3, 2);
-          g.fillRect(bx, fy, sz + 1, 1);
+          /* long eel-slim: twice as long, thin */
+          g.fillRect(bx - 3, fy + 1, sz + 7, 2);
+          g.fillRect(bx, fy, sz + 2, 1);
         }
         /* tail fin on the side the fish is facing away from */
         g.fillRect(bx - 3 * dir, fy - 1 + tail, 2, 2);
