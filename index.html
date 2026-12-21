@@ -2011,51 +2011,37 @@ AW.SeaArt = {};
     if (!sea || !st || !st.inWater) return;
     var VW = CFG.VW, VH = CFG.VH;
 
-    /* light shafts falling from the surface */
+    /* light shafts: one soft sprite, drawn with varying size and alpha, so there
+       are no banding steps and no hard trapezoid edges */
+    if (!SA.shaft) {
+      var SW = 96, SH = 320;
+      var sc2 = AW.mk(SW, SH);
+      var sg = AW.ctx(sc2);
+      for (var row = 0; row < SH; row++) {
+        var fy = row / SH;
+        var aRow = Math.pow(1 - fy, 1.7) * (fy < 0.04 ? fy / 0.04 : 1);
+        if (aRow <= 0.001) continue;
+        var halfW = SW * (0.16 + fy * 0.34);
+        var lg = sg.createLinearGradient(SW / 2 - halfW, 0, SW / 2 + halfW, 0);
+        lg.addColorStop(0, 'rgba(186,246,255,0)');
+        lg.addColorStop(0.5, 'rgba(186,246,255,' + aRow.toFixed(3) + ')');
+        lg.addColorStop(1, 'rgba(186,246,255,0)');
+        sg.fillStyle = lg;
+        sg.fillRect(0, row, SW, 1);
+      }
+      SA.shaft = sc2;
+    }
     g.save();
     g.globalCompositeOperation = 'lighter';
-    /* light converges: every shaft leans toward a point above the surface */
-    var vanishX = VW * 0.5 + Math.sin(t * 0.18) * 40;
-    var vanishY = -140;
     for (var i = 0; i < 7; i++) {
       var drift = ((i * 96 + t * 4) % (VW + 220)) - 110;
-      var baseX = drift;
-      var spread = 26 + ((i * 7) % 4) * 12;
-      var bands = 12;
-      var fadeTo = VH * 0.66;
-      for (var bi = 0; bi < bands; bi++) {
-        var frac = bi / bands;
-        var y0 = -30 + (fadeTo + 30) * frac;
-        var y1 = -30 + (fadeTo + 30) * (bi + 1) / bands;
-        var a = 0.17 * (1 - frac) * (1 - frac);
-        /* fade in from the very top so there is no hard edge at the screen top */
-        var topFade = Math.min(1, (y0 + 30) / 70);
-        a *= topFade;
-        if (a < 0.004) continue;
-        /* interpolate between the vanishing point and the bottom of the shaft */
-        function edge(ff) {
-          var px0 = vanishX + (baseX - vanishX) * (ff * 1.35);
-          var w = spread * (0.25 + ff * 1.5);
-          return [px0, w];
-        }
-        var e0 = edge(frac), e1 = edge((bi + 1) / bands);
-        var lx0 = e0[0] - e0[1] * 0.5, ww0 = e0[1];
-        var lx1 = e1[0] - e1[1] * 0.5, ww1 = e1[1];
-        var hg = g.createLinearGradient(lx0, 0, lx0 + ww0, 0);
-        hg.addColorStop(0, 'rgba(150,220,235,0)');
-        hg.addColorStop(0.4, 'rgba(186,246,255,' + a.toFixed(3) + ')');
-        hg.addColorStop(0.6, 'rgba(186,246,255,' + a.toFixed(3) + ')');
-        hg.addColorStop(1, 'rgba(150,220,235,0)');
-        g.fillStyle = hg;
-        g.beginPath();
-        g.moveTo(lx0, y0);
-        g.lineTo(lx0 + ww0, y0);
-        g.lineTo(lx1 + ww1, y1);
-        g.lineTo(lx1, y1);
-        g.closePath();
-        g.fill();
-      }
+      var shw = 46 + ((i * 13) % 5) * 14;
+      var shh = VH * (0.52 + ((i * 7) % 4) * 0.06);
+      var shx = drift - shw / 2 + Math.sin(t * 0.25 + i) * 8;
+      g.globalAlpha = 0.13 + ((i * 5) % 3) * 0.03;
+      g.drawImage(SA.shaft, shx, -20, shw, shh);
     }
+    g.globalAlpha = 1;
     g.restore();
 
     /* plankton */
@@ -2143,6 +2129,13 @@ AW.SeaArt = {};
       var wd = sea.weeds[w];
       if (!vis(wd.x, wd.y, 60)) continue;
       var wx = Math.round(wd.x - cam.x), wy = Math.round(wd.y - cam.y);
+      /* a small mound and shadow at the base so the plant stands on ground */
+      g.fillStyle = 'rgba(52,48,34,0.85)';
+      g.fillRect(Math.round(wx - 3), Math.round(wy + 1), 7, 2);
+      g.fillStyle = 'rgba(74,68,48,0.7)';
+      g.fillRect(Math.round(wx - 2), Math.round(wy), 5, 1);
+      g.fillStyle = 'rgba(4,16,22,0.35)';
+      g.fillRect(Math.round(wx - 4), Math.round(wy + 3), 9, 1);
       var sway2 = Math.sin(t * 1.1 + wd.ph) * (3 + wd.h * 0.06);
       var col = wd.kind === 0 ? '#1f5a3c' : (wd.kind === 1 ? '#2a6b46' : (wd.kind === 2 ? '#17503f' : '#356b3a'));
       var segs = Math.max(3, Math.floor(wd.h / 6));
