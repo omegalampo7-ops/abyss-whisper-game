@@ -933,6 +933,49 @@ AW.Art = { cache: {}, ready: false };
     return c;
   }
 
+
+  /* seamless water texture: no lattice, every dash at a random float position */
+  function waterTexture(deep) {
+    var S = 256, c = newCanvas(S, S), g = AW.ctx(c);
+    var base = deep ? '#12293a' : '#1b3c4c';
+    AW.rect(g, 0, 0, S, S, base);
+    var rng = AW.rng(deep ? 0x9911 : 0x7711);
+    function wrap(x, y, w, h, col, a) {
+      g.globalAlpha = a; g.fillStyle = col;
+      for (var ox = -1; ox <= 1; ox++) for (var oy = -1; oy <= 1; oy++) {
+        g.fillRect(Math.round(x + ox * S), Math.round(y + oy * S), w, h);
+      }
+      g.globalAlpha = 1;
+    }
+    /* soft depth blotches */
+    for (var i = 0; i < 40; i++) {
+      var cx = rng() * S, cy = rng() * S, r = 20 + rng() * 50;
+      var col = deep ? '10,32,46' : '26,62,78';
+      for (var ox2 = -1; ox2 <= 1; ox2++) for (var oy2 = -1; oy2 <= 1; oy2++) {
+        var gr = g.createRadialGradient(cx + ox2 * S, cy + oy2 * S, 2, cx + ox2 * S, cy + oy2 * S, r);
+        gr.addColorStop(0, 'rgba(' + col + ',0.35)');
+        gr.addColorStop(1, 'rgba(' + col + ',0)');
+        g.fillStyle = gr;
+        g.beginPath(); g.arc(cx + ox2 * S, cy + oy2 * S, r, 0, 7); g.fill();
+      }
+    }
+    /* wave glints: random length, random alpha, random brightness */
+    for (var j = 0; j < 150; j++) {
+      var x = rng() * S, y = rng() * S;
+      var len = 2 + Math.floor(rng() * 9);
+      var a = 0.06 + rng() * 0.20;
+      var bright = rng();
+      var col2 = bright < 0.55 ? '#2f6070' : (bright < 0.85 ? '#3f7f8c' : '#5fa3a8');
+      wrap(x, y, len, 1, col2, a);
+    }
+    /* fine speckle so the surface never reads flat */
+    for (var k = 0; k < 900; k++) {
+      var x2 = rng() * S, y2 = rng() * S;
+      wrap(x2, y2, 1, 1, rng() < 0.5 ? '#16323f' : '#2a5a6a', 0.18 + rng() * 0.22);
+    }
+    return c;
+  }
+
   function pathTile() {
     var c = newCanvas(16, 16), g = AW.ctx(c), rng = AW.rng(717);
     for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) {
@@ -965,6 +1008,8 @@ AW.Art = { cache: {}, ready: false };
     for (var p = 0; p < 4; p++) A.water.push(tileWater(p, false));
     A.waterDeep = [];
     for (var q = 0; q < 4; q++) A.waterDeep.push(tileWater(q, true));
+    A.waterTex = waterTexture(false);
+    A.waterTexDeep = waterTexture(true);
     A.stone = tileStone();
     A.ruin = tileRuin();
 
@@ -2207,51 +2252,55 @@ AW.SeaArt = {};
     var sea = world.sea;
     if (!sea) return;
     var VW = CFG.VW, VH = CFG.VH;
-    var tints = ['#3f7f86', '#6f8f6a', '#8a7f5a'];
+    var tints = [['#3f7f86', '#77b6b4'], ['#5f7f5c', '#9dbf8e'], ['#7f7452', '#bdb083']];
     for (var i = 0; i < sea.schools.length; i++) {
       var s = sea.schools[i];
       var sx = (s.px0 == null ? s.cx : s.px0), sy = (s.py0 == null ? s.cy : s.py0);
       if (sx - cam.x < -120 || sy - cam.y < -120 || sx - cam.x > VW + 120 || sy - cam.y > VH + 120) continue;
-      var body = tints[s.tint % 3];
+      var pair = tints[s.tint % 3], body = pair[0], bellyTone = pair[1];
       for (var f = 0; f < s.fish.length; f++) {
         var fi = s.fish[f];
         var wob = Math.sin(t * 2.2 * fi.sp + fi.ph) * 3;
         var fx = Math.round(sx + fi.ox + wob - cam.x);
         var fy = Math.round(sy + fi.oy + Math.cos(t * 1.6 + fi.ph) * 2 - cam.y);
-        var sz = Math.max(3, Math.round(fi.sz * fi.sc));
-        var tail = Math.sin(t * 6 * fi.sp + fi.ph) > 0 ? 1 : -1;
-        var dir = fi.flip ? -1 : 1;
-        var bx = fi.flip ? fx - sz : fx;
-        g.fillStyle = 'rgba(4,16,22,0.5)';
-        g.fillRect(bx - 2, fy + 3, sz + 4, 1);
-        g.fillStyle = body;
-        if (fi.shp === 0) {
-          /* slim dart */
-          g.fillRect(bx, fy, sz + 1, 3);
-          g.fillRect(bx + 1, fy - 1, sz - 2, 1);
-        } else if (fi.shp === 1) {
-          /* round-bodied: tall and stubby */
-          g.fillRect(bx, fy - 2, sz - 1, 7);
-          g.fillRect(bx + 1, fy - 3, sz - 3, 1);
-          g.fillRect(bx + 1, fy + 5, sz - 3, 1);
-        } else {
-          /* long eel-slim: twice as long, thin */
-          g.fillRect(bx - 3, fy + 1, sz + 7, 2);
-          g.fillRect(bx, fy, sz + 2, 1);
+        var sz = Math.max(4, Math.round(fi.sz * fi.sc));
+        var L = fi.shp === 2 ? sz + 7 : sz + 2;      /* 0 nose .. L tail */
+        var hh = fi.shp === 1 ? 2 : 1;               /* half height at the middle */
+        var bx = fx;
+        var tailSw = Math.sin(t * 6 * fi.sp + fi.ph) > 0 ? 1 : 0;
+        function put(lx, ly, col) {
+          var x = fi.flip ? bx + (L - lx) : bx + lx;
+          g.fillStyle = col;
+          g.fillRect(x, fy + ly, 1, 1);
         }
-        /* tail fin on the side the fish is facing away from */
-        g.fillRect(bx - 3 * dir, fy - 1 + tail, 2, 2);
-        g.fillRect(bx - 4 * dir, fy - 2 + tail, 1, 3);
-        /* dark top edge, then a short highlight near the head, then the eye */
-        g.fillStyle = 'rgba(6,22,28,0.55)';
-        g.fillRect(bx + 1, fy - (fi.shp === 1 ? 3 : 2), sz - 3, 1);
-        g.fillStyle = 'rgba(226,246,240,0.7)';
-        g.fillRect(bx + (fi.flip ? sz - 4 : 1), fy + (fi.shp === 1 ? 0 : 1), 3, 1);
-        g.fillStyle = 'rgba(4,16,22,0.8)';
-        g.fillRect(bx + (fi.flip ? 1 : sz), fy + 1, 1, 1);
+        /* body: tapered, light belly under, dark line on top */
+        for (var lx = 2; lx <= L - 3; lx++) {
+          var u = (lx - 2) / Math.max(1, (L - 5));
+          var prof = Math.round(hh * Math.sin(Math.PI * (0.15 + 0.85 * u)) * 10) / 10;
+          prof = Math.max(0.6, prof);
+          var top = -Math.round(prof), bot = Math.round(prof);
+          for (var ly = top; ly <= bot; ly++) {
+            if (ly === top) put(lx, ly, 'rgba(6,22,28,0.75)');
+            else if (ly > 0) put(lx, ly, bellyTone);
+            else put(lx, ly, body);
+          }
+        }
+        /* forked tail, separated from the body by a 1px gap */
+        put(0, -hh - tailSw, body);
+        put(1, -hh + 1 - tailSw, body);
+        put(0, hh + 1 - tailSw, body);
+        put(1, hh - tailSw, body);
+        put(2, 0, body);
+        /* eye: dark pixel with a one-pixel glint, on the head, above the belly */
+        put(L - 3, -1, 'rgba(4,16,22,0.95)');
+        put(L - 4, -1, 'rgba(230,250,245,0.85)');
+        /* soft shadow under the fish */
+        g.fillStyle = 'rgba(4,16,22,0.28)';
+        g.fillRect(bx + 2, fy + hh + 3, L - 5, 1);
       }
     }
   };
+
 })();
 
 /* ==== 40_survival.js ==== */
@@ -4258,18 +4307,37 @@ AW.Game = {};
         if (t === AW.World.T.GROUND || t === AW.World.T.MOSS || t === AW.World.T.DIRT || t === AW.World.T.DARK) continue;
         var px = Math.round(tx * T - cam.x), py = Math.round(ty * T - cam.y);
         if (t === AW.World.T.WATER || t === AW.World.T.DEEP) {
-          var img = A.water[Math.floor(world.waterPhase) % 4];
-          g.drawImage(img, px, py);
-          /* the sea floor: sand and gravel at the bottom of the map */
-          if (ty >= CFG.MH - 3) {
-            var floorA = ty === CFG.MH - 3 ? 0.55 : 1;
-            g.fillStyle = 'rgba(46,44,34,' + floorA + ')';
-            g.fillRect(px, py + 4, 16, 12);
-            g.fillStyle = 'rgba(66,62,46,' + floorA + ')';
-            g.fillRect(px, py + 4, 16, 2);
-            if (AW.hash(tx, ty, 91) < 0.5) {
-              g.fillStyle = 'rgba(88,84,64,' + floorA + ')';
-              g.fillRect(px + Math.floor(AW.hash(tx, ty, 92) * 12), py + 8 + Math.floor(AW.hash(tx, ty, 93) * 5), 2, 1);
+          /* seamless water texture, sampled at a per-tile random offset:
+             no repeated dash lattice, and it drifts slowly for movement */
+          var wtex = t === AW.World.T.DEEP ? A.waterTexDeep : A.waterTex;
+          var sox = Math.floor(AW.hash(tx, ty, 401) * 240);
+          var soy = Math.floor(AW.hash(tx, ty, 402) * 240 + world.waterPhase * 6) % 240;
+          g.drawImage(wtex, sox, soy, 16, 16, px, py, 16, 16);
+          /* the sea floor: a sand shelf with a broken top edge, ripples and gravel */
+          if (ty >= CFG.MH - 4) {
+            var isTopRow = ty === CFG.MH - 4;
+            var edge = isTopRow ? 6 + Math.floor(AW.hash(tx, 0, 94) * 7) : 0;
+            var sandTop = py + edge;
+            var sandH = 16 - edge;
+            g.fillStyle = '#3a3628';
+            g.fillRect(px, sandTop, 16, sandH);
+            g.fillStyle = '#4a4634';
+            g.fillRect(px, sandTop, 16, 2);
+            g.fillStyle = '#55503a';
+            g.fillRect(px, sandTop + 2, 16, 1);
+            /* ripple lines and pebbles, placed per tile by hash */
+            if (AW.hash(tx, ty, 91) < 0.75) {
+              g.fillStyle = 'rgba(84,78,58,0.8)';
+              g.fillRect(px + Math.floor(AW.hash(tx, ty, 92) * 9), sandTop + 4 + Math.floor(AW.hash(tx, ty, 93) * 7), 3 + Math.floor(AW.hash(tx, ty, 95) * 4), 1);
+            }
+            if (AW.hash(tx, ty, 96) < 0.35) {
+              g.fillStyle = '#2a271d';
+              g.fillRect(px + Math.floor(AW.hash(tx, ty, 97) * 13), sandTop + 3 + Math.floor(AW.hash(tx, ty, 98) * 8), 2, 1);
+            }
+            if (isTopRow) {
+              /* the shelf edge catches a little light */
+              g.fillStyle = 'rgba(120,132,110,0.22)';
+              g.fillRect(px, sandTop, 16, 1);
             }
           }
           var upT = ty > 0 ? world.tiles[(ty - 1) * CFG.MW + tx] : 0;
