@@ -1763,7 +1763,7 @@ AW.SeaArt = {};
         var h = AW.hash(tx, ty, 733);
         var px = tx * T + 8, py = ty * T + 8;
         var deep = isDeep(tx, ty);
-        if (h < 0.155) {
+        if (h < 0.19) {
           sea.weeds.push({
             x: px + Math.floor(AW.hash(tx, ty, 11) * 10) - 5,
             y: py + Math.floor(AW.hash(tx, ty, 12) * 10) - 4,
@@ -1771,10 +1771,10 @@ AW.SeaArt = {};
             kind: Math.floor(AW.hash(tx, ty, 14) * 4),
             ph: AW.hash(tx, ty, 15) * 6.28
           });
-        } else if (h < 0.345) {
-          sea.rocks.push({ x: px, y: py, s: 4 + Math.floor(AW.hash(tx, ty, 16) * 6), k: Math.floor(AW.hash(tx, ty, 17) * 3) });
-        } else if (h < 0.375 && deep) {
-          sea.corals.push({ x: px, y: py, s: 5 + Math.floor(AW.hash(tx, ty, 18) * 7), k: Math.floor(AW.hash(tx, ty, 19) * 3) });
+        } else if (h < 0.202) {
+          sea.rocks.push({ x: px + Math.floor(AW.hash(tx, ty, 26) * 8) - 4, y: py + Math.floor(AW.hash(tx, ty, 27) * 8) - 4, s: 3 + Math.floor(AW.hash(tx, ty, 16) * 7), k: Math.floor(AW.hash(tx, ty, 17) * 3) });
+        } else if (h < 0.232 && deep) {
+          sea.corals.push({ x: px + Math.floor(AW.hash(tx, ty, 28) * 8) - 4, y: py + Math.floor(AW.hash(tx, ty, 29) * 8) - 4, s: 6 + Math.floor(AW.hash(tx, ty, 18) * 8), k: Math.floor(AW.hash(tx, ty, 19) * 3) });
         }
       }
     }
@@ -1952,7 +1952,7 @@ AW.SeaArt = {};
       for (var sgi = 0; sgi < segs; sgi++) {
         var fy = wy - sgi * (wd.h / segs);
         var off = Math.sin(t * 1.2 + wd.ph + sgi * 0.6) * (sgi * 0.55);
-        var ww = Math.max(1, 2 - Math.floor(sgi / 4));
+        var ww = Math.max(1, 3 - Math.floor(sgi / 3));
         g.fillRect(Math.round(wx + off), Math.round(fy), ww, Math.ceil(wd.h / segs) + 1);
       }
     }
