@@ -1273,7 +1273,7 @@ AW.World = {};
     }
 
     /* camp */
-    prop('tent', landmarks.camp.tx, landmarks.camp.ty - 2, { w: 30, h: 10 });
+    prop('tent', landmarks.camp.tx, landmarks.camp.ty - 2, { w: 30, h: 10, interact: 'tent', id: 'tent' });
     var fire = prop('campfire', landmarks.camp.tx, landmarks.camp.ty + 2, { w: 16, h: 10, interact: 'campfire', id: 'campfire' });
     world.campfire = fire;
 
@@ -2512,6 +2512,34 @@ AW.UI = {};
     o.appendChild(box);
   };
 
+
+  /* ---------------- tent / sleep ---------------- */
+  U.showTent = function () {
+    AW.Game.modal = 'tent';
+    var st = AW.Game.st;
+    var o = openOverlay('panel');
+    var box = el('div', 'box');
+    var head = el('div', 'panel-head');
+    head.appendChild(el('h2', null, 'الخيمة'));
+    head.appendChild(closeBtn());
+    box.appendChild(head);
+    box.appendChild(el('p', 'lore', 'قماش قديم ورائحة مطر. المكان الوحيد الذي أغلق فيه عينيّ.'));
+    var row = el('div', 'row');
+    var sleep = el('button', 'btn primary noblock', 'نم حتى الصباح');
+    sleep.addEventListener('click', function () { AW.Game.sleep(); });
+    row.appendChild(sleep);
+    var rest = el('button', 'btn noblock', 'استرح قليلًا');
+    rest.addEventListener('click', function () {
+      st.needs.fatigue = AW.clamp(st.needs.fatigue - 18, 0, 100);
+      st.needs.sanity = AW.clamp(st.needs.sanity + 5, 0, 100);
+      AW.UI.toast('استرحت قليلًا.');
+      AW.Game.closeModal();
+    });
+    row.appendChild(rest);
+    box.appendChild(row);
+    o.appendChild(box);
+  };
+
   /* ---------------- journal ---------------- */
   U.showJournal = function () {
     AW.Game.modal = 'journal';
@@ -2997,6 +3025,7 @@ AW.Game = {};
       }
       return;
     }
+    if (p.interact === 'tent') { AW.UI.showTent(); return; }
     if (p.interact === 'shrine') {
       AW.Story.journalAdd(st, 'shrine');
       if (!st.flags.shrine_taken) {
@@ -3239,7 +3268,7 @@ AW.Game = {};
       G.interactTarget = (G.nearNode && dNode <= dProp) ? 'node' : (G.nearProp ? 'prop' : 'none');
       G.prompt = '';
       if (G.interactTarget === 'prop') {
-        var nm = { campfire: G.st.campfireLit ? 'النار' : 'إشعال النار', shrine: 'المزار', cave: 'الكهف', bones: 'العظام', face: 'الشجرة ذات الوجه' };
+        var nm = { campfire: G.st.campfireLit ? 'النار' : 'إشعال النار', tent: 'الخيمة', shrine: 'المزار', cave: 'الكهف', bones: 'العظام', face: 'الشجرة ذات الوجه' };
         G.prompt = nm[G.nearProp.interact] || 'تفاعل';
       } else if (G.interactTarget === 'node') {
         var yn = { bush: 'توت', fiber: 'ليف', rock: 'حجر', flintrock: 'صوّان', mushroom: 'فطر', reeds: 'قصب', deadwood: 'خشب' };
