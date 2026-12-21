@@ -2104,8 +2104,8 @@ AW.SeaArt = {};
           var yq = Math.round(y0 - dy * q);
           var f = len <= 1 ? 0.6 : q / (len - 1);
           g.fillStyle = colAt(f);
-          g.fillRect(xq, yq, 2, 2);
-          if (q < 2) g.fillRect(xq - 1, yq, 1, 2);
+          if (q < 3) g.fillRect(xq - 1, yq, 3, 2);
+          else g.fillRect(xq, yq, 2, 2);
         }
       }
       /* trunk */
@@ -2157,13 +2157,15 @@ AW.SeaArt = {};
           var ww = Math.max(1, bw - Math.floor(sgi / 2));
           var sx3 = Math.round(wx + bx + off);
           g.fillRect(sx3, Math.round(fy), ww, segH);
-          /* leaves: a small frond every other segment, alternating sides */
+          /* fronds: a real leaf every other segment, on both sides, angling down */
           if (sgi > 0 && sgi % 2 === 0) {
-            var side = (sgi % 4 === 0) ? -1 : 1;
-            var lf2 = 2 + Math.floor(wd.h / 14);
+            var lf2 = Math.min(5, 2 + Math.floor(sgi / 2));
+            g.fillStyle = sgi > segs * 0.6 ? '#3f8a4e' : '#2f7042';
             for (var lq = 1; lq <= lf2; lq++) {
-              g.fillRect(sx3 + (side > 0 ? ww + lq - 1 : -lq), Math.round(fy) + (lq > lf2 - 2 ? -1 : 0), 1, 1);
+              g.fillRect(sx3 + ww - 1 + lq, Math.round(fy) + (lq > 1 ? 1 : 0), 1, 1);
+              g.fillRect(sx3 - lq, Math.round(fy) + (lq > 1 ? 1 : 0), 1, 1);
             }
+            g.fillStyle = col;
           }
         }
       }
