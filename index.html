@@ -2159,11 +2159,12 @@ AW.SeaArt = {};
           g.fillRect(sx3, Math.round(fy), ww, segH);
           /* fronds: a real leaf every other segment, on both sides, angling down */
           if (sgi > 0 && sgi % 2 === 0) {
-            var lf2 = Math.min(5, 2 + Math.floor(sgi / 2));
+            /* one frond per segment, alternating sides, drooping downward */
+            var side = ((sgi / 2) | 0) % 2 === 0 ? 1 : -1;
+            var lf2 = Math.min(4, 2 + Math.floor(sgi / 3));
             g.fillStyle = sgi > segs * 0.6 ? '#3f8a4e' : '#2f7042';
             for (var lq = 1; lq <= lf2; lq++) {
-              g.fillRect(sx3 + ww - 1 + lq, Math.round(fy) + (lq > 1 ? 1 : 0), 1, 1);
-              g.fillRect(sx3 - lq, Math.round(fy) + (lq > 1 ? 1 : 0), 1, 1);
+              g.fillRect(sx3 + (side > 0 ? ww - 1 + lq : -lq), Math.round(fy) + lq, 1, 1);
             }
             g.fillStyle = col;
           }
