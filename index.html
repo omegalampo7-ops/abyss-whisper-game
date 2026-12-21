@@ -3139,6 +3139,14 @@ AW.Game = {};
   G.sleep = function () {
     if (G.modal && G.modal !== 'campfire' && G.modal !== 'tent') return;
     var st = G.st;
+    /* chapter one closes on the night of day 35, counter still reading 35 */
+    if (st.day >= 35 && !st.flags.chapter1_done) {
+      st.flags.chapter1_done = 1;
+      G.closeModal();
+      G.saveNow();
+      AW.UI.showChapterEnd(st);
+      return;
+    }
     var wasNight = st.isNight;
     AW.Days.sleep(st);
     AW.Audio.sfx('ui', 0.4);
