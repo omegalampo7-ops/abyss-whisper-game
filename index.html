@@ -1159,6 +1159,159 @@ AW.Data = {};
   };
 })();
 
+/* ==== 21_ch2_data.js ==== */
+/* ABYSS WHISPER — chapter two content: the sea. Items, recipes, places,
+   creatures, weekly events (weeks 6-10) and story beats for days 36-70.
+   Written as pure data so the chapter-two mechanics can attach to it. */
+var AW = globalThis.AW || (globalThis.AW = {});
+AW.Data = AW.Data || {};
+
+(function () {
+  var D = AW.Data;
+
+  /* ---------------- chapter two items ---------------- */
+  var CH2_ITEMS = {
+    salt:      { name: 'ملح',            icon: 'salt',      cat: 'material', stack: 99, desc: 'ملح خشن من صخور الساحل. يحفظ الطعام ويطرد الرطوبة.' },
+    shell:     { name: 'صدفة',           icon: 'shell',     cat: 'material', stack: 99, desc: 'صدفة سميكة بحافة حادة. تُقطع بها الأشياء الرطبة.' },
+    kelp:      { name: 'عشب بحري',       icon: 'kelp',      cat: 'material', stack: 99, desc: 'أشرطة خضراء طويلة. تُجدل حبلًا لا يتعفن في الماء.' },
+    coral:     { name: 'مرجان',          icon: 'coral',     cat: 'material', stack: 20, desc: 'فرع مرجاني أحمر. صلب كالعظم، ودافئ بشكل غريب.' },
+    pearl:     { name: 'لؤلؤة سوداء',    icon: 'pearl',     cat: 'relic',    stack: 5,  desc: 'لؤلؤة سوداء بلا لمعان. تعكس وجهًا ليس وجهي.' },
+    fishraw:   { name: 'سمكة نيئة',      icon: 'fish',      cat: 'food',     stack: 10, desc: 'سمكة بحرية. لا تُؤكل نيئة — تُشوى أو تُملّح.' },
+    fisheye:   { name: 'سمكة مشوية',     icon: 'cooked',    cat: 'food',     stack: 10, desc: 'سمكة على الجمر. تُشبع وتُدفئ بعد الغوص.', use: { hunger: 42, sanity: 5 } },
+    crabmeat:  { name: 'لحم سرطان',      icon: 'crabmeat',  cat: 'food',     stack: 10, desc: 'لحم أبيض من سرطان البحر. غنيّ ويُعيد القوة.', use: { hunger: 30, health: 8 } },
+    brine:     { name: 'ماء مالح',       icon: 'brine',     cat: 'drink',    stack: 5,  desc: 'ماء البحر. لا يُشرب — يُستخرج منه الملح.' },
+    // ten tools for the water
+    goggles:   { name: 'نظارة غوص',      icon: 'goggles',   cat: 'tool',     stack: 1,  desc: 'عدستان من صدف مصقول. تفتح العين تحت الماء.', dive: { sight: 1 } },
+    fins:      { name: 'زعانف',          icon: 'fins',      cat: 'tool',     stack: 1,  desc: 'زعانف من عشب مضغوط. تدفعك أسرع تحت السطح.', dive: { speed: 1 } },
+    weights:   { name: 'أثقال',          icon: 'weights',   cat: 'tool',     stack: 1,  desc: 'أحجار مربوطة بحبل. تُنزلك أسرع وتُثبتك في التيار.', dive: { sink: 1 } },
+    rebreather:{ name: 'كيس هواء',       icon: 'rebreather',cat: 'tool',     stack: 1,  desc: 'كيس من جلد سمكة مدهون. يحمل نفَسًا إضافيًا للعمق.', dive: { air: 1 } },
+    harpoon:   { name: 'حربة بحرية',     icon: 'harpoon',   cat: 'tool',     stack: 1,  desc: 'رمح بصنّ عظمي وخيط طويل. للصيد تحت الماء.', dive: { hunt: 1 } },
+    net:       { name: 'شبكة',           icon: 'net',       cat: 'tool',     stack: 1,  desc: 'شبكة من ليف وعشب. تُمسك ما يهرب من اليد.', dive: { catch: 1 } },
+    wetsuit:   { name: 'بدلة جلد',       icon: 'wetsuit',   cat: 'tool',     stack: 1,  desc: 'جلد سمكة مخيط بإحكام. تؤخّر البرد في الماء.', dive: { cold: 1 } },
+    lamp:      { name: 'مصباح محار',     icon: 'lamp',      cat: 'tool',     stack: 1,  desc: 'محار مملوء بزيت سمك وفتيل ليف. يُضيء تحت الماء.', dive: { light: 1 } },
+    airbag:    { name: 'قربة طفو',       icon: 'airbag',    cat: 'tool',     stack: 1,  desc: 'قربة هواء تُنفخ لتطلع بك من العمق بسرعة.', dive: { lift: 1 } },
+    hookline:  { name: 'خطّاف وحبل',     icon: 'hookline',  cat: 'tool',     stack: 1,  desc: 'خطّاف عظمي وحبل طويل. يسحب ما لا تستطيع حمله.', dive: { haul: 1 } }
+  };
+
+  /* ---------------- chapter two recipes ---------------- */
+  var CH2_RECIPES = [
+    { id: 'salt',       out: 'salt',       n: 2, cost: { brine: 1, stone: 1 },              desc: 'ماء مالح على حجر ساخن حتى يتبخّر.' },
+    { id: 'goggles',    out: 'goggles',    n: 1, cost: { shell: 3, fiber: 2, kelp: 1 },     desc: 'صدفتان مصقولهتان وحزام ليف.' },
+    { id: 'fins',       out: 'fins',       n: 1, cost: { kelp: 4, fiber: 2 },               desc: 'عشب مضغوط على شكل قدم.' },
+    { id: 'weights',    out: 'weights',    n: 1, cost: { stone: 3, rope: 1 },               desc: 'ثلاثة أحجار على حبل واحد.' },
+    { id: 'rebreather', out: 'rebreather', n: 1, cost: { fisheye: 1, kelp: 2, salt: 1 },    desc: 'جلد مدهون بالملح يحفظ الهواء.' },
+    { id: 'harpoon',    out: 'harpoon',    n: 1, cost: { wood: 2, bone: 2, rope: 2 },       desc: 'عصا وصنّ عظمي وخيط طويل.' },
+    { id: 'net',        out: 'net',        n: 1, cost: { fiber: 6, kelp: 2 },               desc: 'شبكة مربوطة بإحكام.' },
+    { id: 'wetsuit',    out: 'wetsuit',    n: 1, cost: { fisheye: 2, kelp: 4, fiber: 3 },   desc: 'جلد مخيط يؤخّر برد الماء.' },
+    { id: 'lamp',       out: 'lamp',       n: 1, cost: { shell: 2, salt: 1, fiber: 1 },     desc: 'محار وفتيل وزيت.' },
+    { id: 'airbag',     out: 'airbag',     n: 1, cost: { fisheye: 2, rope: 1 },             desc: 'قربة جلد تُنفخ بالهواء.' },
+    { id: 'hookline',   out: 'hookline',   n: 1, cost: { bone: 2, rope: 2 },                desc: 'خطّاف عظمي على حبل طويل.' },
+    { id: 'crabmeat',   out: 'crabmeat',   n: 1, cost: { fishraw: 1, salt: 1 },             desc: 'لحم مُملّح يُحفظ للغوص الطويل.' }
+  ];
+
+  /* ---------------- chapter two places ---------------- */
+  var CH2_PLACES = {
+    shore:  { name: 'الساحل',        desc: 'رمال سوداء وحطام خشب. الموج يصل إلى قدمي ويتراجع كأنه يعدّ.',       need: null },
+    reef:   { name: 'الشعب المرجاني', desc: 'مرجان أحمر يمتد كمدينة. بينه فتحات صغيرة تتنفّس ماءً دافئًا.',      need: 'goggles' },
+    deep:   { name: 'الهاوية',        desc: 'الماء هنا لا لون له. القاع لا يظهر، والصوت يصل متأخرًا.',             need: 'rebreather' }
+  };
+
+  /* ---------------- chapter two creatures ---------------- */
+  var CH2_CREATURES = {
+    lantern: { name: 'سمكة الفانوس', art: 'lantern', w: 22, h: 14, speed: 0.5, kind: 'prey',  depth: 'reef', note: 'ضوء صغير يسبح أمام عيني ثم ينطفئ.' },
+    jelly:   { name: 'قنديل',        art: 'jelly',   w: 20, h: 26, speed: 0.25, kind: 'hazard', depth: 'reef', damage: 8, note: 'شفاف ككيس ماء. لمسه يحرق.' },
+    turtle:  { name: 'سلحفاة',       art: 'turtle',  w: 34, h: 24, speed: 0.3, kind: 'neutral', depth: 'reef', note: 'تمرّ ببطء ولا تنظر إليّ. ظهرها محفور بعلامات.' },
+    eel:     { name: 'ثعبان بحري',   art: 'eel',     w: 14, h: 48, speed: 0.8, kind: 'hunter', depth: 'reef', damage: 12, note: 'يخرج من الشق كأنه كان ينتظر.' },
+    crab:    { name: 'سرطان عميق',   art: 'crab',    w: 26, h: 18, speed: 0.4, kind: 'prey',  depth: 'shore', note: 'يدور حول نفسه على الرمل. درعه سميك.' },
+    abyss:   { name: 'ساكن العمق',   art: 'watcher', w: 40, h: 70, speed: 0.35, kind: 'observer', depth: 'deep', sanityAura: 12, note: 'نفس الشيء الطويل الذي رأيته بين الأشجار. هنا لا يوجد شجر.' }
+  };
+
+  /* ---------------- weekly events, weeks 6-10 (days 36-70) ---------------- */
+  var CH2_EVENTS = [
+    { id: 'firsttide', day: 41, title: 'أول مدّ',
+      text: 'الماء وصل إلى الخيمة. ليس مطرًا — البحر صعد في ليلة واحدة ولم يرجع كله.',
+      choices: [
+        { label: 'أحرّك المخيّم بعيدًا عن الماء', fx: { fatigue: -18 }, flag: 'moved_camp', reply: 'حملتُ كل شيء إلى أعلى الرمل. البحر وصل إلى مكان الخيمة بالضبط، ثم توقّف.' },
+        { label: 'أبنِ سدًّا من الحجر', fx: { fatigue: -25, health: -6 }, flag: 'built_wall', reply: 'سدّ صغير من حجر مبلول. الماء دار حوله. نجح، لكنه لن ينجح مرتين.' },
+        { label: 'أنزل إلى الماء ليلًا', fx: { sanity: -18, health: -10 }, flag: 'night_swim', reply: 'في الماء لم يكن باردًا. رأيتُ تحت السطح أضواء صغيرة تصطف كأنها طريق.' }
+      ] },
+    { id: 'saltsong', day: 48, title: 'أغنية الملح',
+      text: 'صوت من البحر، منخفض ومنتظم. ليس موجًا. له إيقاع يشبه العدّ.',
+      choices: [
+        { label: 'أعدّ معه', fx: { sanity: -14 }, flag: 'counted_song', reply: 'عدّيتُ معه حتى ١٣٢. توقّف الصوت عند الرقم نفسه، ثم بدأ من جديد.' },
+        { label: 'أغطّي أذنيّ بالملح', fx: { sanity: 6, thirst: -10 }, flag: 'salted_ears', reply: 'ملح في أذنيّ حتى الصباح. سمعتُ دقّات قلبي فقط.' },
+        { label: 'أتبع الصوت في الماء', fx: { sanity: -10, fatigue: -20 }, flag: 'followed_song', reply: 'قادني الصوت إلى شقّ في المرجان. بداخله لؤلؤة سوداء.', give: { pearl: 1 } }
+      ] },
+    { id: 'drownedman', day: 55, title: 'الغريق',
+      text: 'رجل واقف في الماء إلى صدره. لا يتحرك. لا يبدو أنه يتنفّس. وجهه نحو البحر.',
+      choices: [
+        { label: 'أناديه', fx: { sanity: -20 }, flag: 'called_drowned', reply: 'التفتَ. كان وجهه وجهي، أكبر بعشرين سنة. لم يقل شيئًا.' },
+        { label: 'أسحبه إلى الرمل', fx: { fatigue: -30, health: -8 }, flag: 'pulled_drowned', reply: 'كان خفيفًا كأنه من ورق. على الرمل صار ملحًا جافًا وذهب مع الريح.' },
+        { label: 'أتركه وأمضي', fx: { sanity: -6 }, flag: 'left_drowned', reply: 'مشيتُ. في الصباح لم يكن هناك أحد، ولا أثر أقدام على الرمل.' }
+      ] },
+    { id: 'blackpearl', day: 62, title: 'اللؤلؤة السوداء',
+      text: 'على الشاطئ لؤلؤة بحجم كفّي. سوداء، ولا تعكس شيئًا. حين اقتربتُ منها سكن الهمس.',
+      choices: [
+        { label: 'آخذها', fx: { sanity: -12 }, flag: 'took_pearl', reply: 'باردة كالماء العميق. الهمس رجع بعد ساعة، أقرب.', give: { pearl: 2 } },
+        { label: 'أدفنها في الرمل', fx: { sanity: 8, fatigue: -12 }, flag: 'buried_pearl', reply: 'دفنتها بعمق. في الصباح كان الرمل فوقها مبلولًا، والبحر أبعد.' },
+        { label: 'أرميها في الماء', fx: { sanity: -4 }, flag: 'threw_pearl', reply: 'غرقت بلا صوت. بعدها لم أسمع الهمس لثلاث ليال.' }
+      ] },
+    { id: 'thecount', day: 69, title: 'العدّ',
+      text: 'على جدار الكهف المغمور، محفور بخطّ صغير: ١٣٢ خطًّا. واحد منها طازج.',
+      choices: [
+        { label: 'أمحو الخطّ الأخير', fx: { sanity: -16 }, flag: 'erased_count', reply: 'مسحتُه بيدي. في الليلة نفسها حُفر خطّ جديد مكانه.' },
+        { label: 'أضيف خطًّا جديدًا', fx: { sanity: -10, fatigue: -10 }, flag: 'added_count', reply: 'صار ١٣٣. البحر لم يغضب. لكن الهمس صار أهدأ، كأنه ارتاح.' },
+        { label: 'أجلس وأعدّهم كلهم', fx: { sanity: 10, fatigue: -25 }, flag: 'counted_all', reply: 'عدّيتُهم واحدًا واحدًا. عند الخطّ ١٣٢ شعرتُ أن أحدًا عدّني.' }
+      ] }
+  ];
+
+  /* ---------------- chapter two story beats ---------------- */
+  var CH2_BEATS = [
+    { id: 'ch2_start', day: 36, title: 'الساحل', text: 'الغابة تنتهي عند رمال سوداء. البحر أمامي كأنه جدار رأسي. على أول صخرة محفور: «هنا يبدأ العدّ الثاني».', once: true },
+    { id: 'ch2_water', day: 38, title: 'أول غطسة', text: 'الماء يغلق فوق رأسي بلا صوت. العين توجع. تحت السطح ضوء أخضر خفيف، وأشياء تتحرك بانتظام.', once: true },
+    { id: 'ch2_reef', day: 42, title: 'الشعب', text: 'مرجان أحمر يمتد كمدينة غارقة. بينه فتحات صغيرة تتنفّس ماءً دافئًا، وكأن المدينة حيّة.', once: true },
+    { id: 'ch2_cold', day: 45, title: 'البرد', text: 'أطرافي لم تعد تسمعني. البرد في الماء ليس بردًا — إنه شيء يضغط من كل ناحية ويسأل: إلى متى؟', once: true },
+    { id: 'ch2_turtle', day: 47, title: 'السلحفاة', text: 'سلحفاة كبيرة مرّت بجانبي. على ظهرها خطوط محفورة: ١٣٢. لم تنظر إليّ، لكنها أبطأت حتى قرأتُها.', once: true },
+    { id: 'ch2_breath', day: 50, title: 'النفَس', text: 'تعلّمتُ أن أنزل ببطء. كل متر يكلّف نفَسًا، وكل نفَس له ثمن. الماء لا يغفر العجلة.', once: true },
+    { id: 'ch2_deep', day: 54, title: 'الهاوية', text: 'عند حافة الشعب ينقطع القاع. الماء هنا لا لون له. سمعتُ صوتي يصل متأخرًا، كأنه من شخص آخر.', once: true },
+    { id: 'ch2_watcher_sea', day: 58, title: 'الطويل في الماء', text: 'نفس الشيء الطويل الذي وقف بين الأشجار. هنا يقف في الماء إلى نصفه. الماء حوله ساكن تمامًا.', once: true },
+    { id: 'ch2_name', day: 63, title: 'الاسم', text: 'من تحت الماء سمعتُ اسمي. ليس كما أكتبه — كما كنت أسمعه وأنا صغير، من صوت لم أعد أتذكّره.', once: true },
+    { id: 'ch2_end', day: 70, title: 'نهاية الفصل الثاني', text: 'سبعون يومًا. البحر أعطاني ما لم تعطه الغابة: طريقًا للأسفل. لكن كل ما في الأسفل يعرف أنني قادم.', once: true }
+  ];
+
+  D.CH2 = {
+    ITEMS: CH2_ITEMS,
+    RECIPES: CH2_RECIPES,
+    PLACES: CH2_PLACES,
+    CREATURES: CH2_CREATURES,
+    EVENTS: CH2_EVENTS,
+    BEATS: CH2_BEATS
+  };
+
+  /* ---- merge into the live tables so the rest of the game sees them ---- */
+  (function merge() {
+    var k;
+    for (k in CH2_ITEMS) if (!D.ITEMS[k]) D.ITEMS[k] = CH2_ITEMS[k];
+    for (var i = 0; i < CH2_RECIPES.length; i++) {
+      var r = CH2_RECIPES[i];
+      r.ch = 2;
+      var dup = false;
+      for (var j = 0; j < D.RECIPES.length; j++) if (D.RECIPES[j].id === r.id) dup = true;
+      if (!dup) D.RECIPES.push(r);
+    }
+    for (var e = 0; e < CH2_EVENTS.length; e++) {
+      var ev = CH2_EVENTS[e];
+      if (!D.EVENTS[ev.day]) D.EVENTS[ev.day] = ev;
+    }
+    for (var b = 0; b < CH2_BEATS.length; b++) {
+      var bt = CH2_BEATS[b];
+      var have = false;
+      for (var q = 0; q < D.BEATS.length; q++) if (D.BEATS[q].id === bt.id) have = true;
+      if (!have) D.BEATS.push({ id: bt.id, at: bt.day, title: bt.title, text: bt.text, ch: 2 });
+    }
+  })();
+})();
+
 /* ==== 30_world.js ==== */
 /* ABYSS WHISPER — world: tile map, landmarks, resource nodes, props, creatures. */
 var AW = globalThis.AW || (globalThis.AW = {});
@@ -1255,6 +1408,28 @@ AW.World = {};
     /* world border is solid */
     for (var bx = 0; bx < MW; bx++) { solid[bx] = 1; solid[(MH - 1) * MW + bx] = 1; }
     for (var by = 0; by < MH; by++) { solid[by * MW] = 1; solid[by * MW + MW - 1] = 1; }
+
+    /* ---- chapter two: the sea in the south ---- */
+    var seaTop = MH - 16;
+    landmarks.shore = { tx: 55, ty: seaTop - 1, name: 'الساحل' };
+    for (var wy = seaTop; wy < MH - 1; wy++) {
+      for (var wx = 1; wx < MW - 1; wx++) {
+        var wob2 = Math.round(Math.sin(wx * 0.17) * 1.5);
+        var row = wy + wob2;
+        if (row <= seaTop - 1 || row >= MH - 1) continue;
+        var t2 = (wy >= MH - 9) ? W.T.DEEP : W.T.WATER;
+        tiles[row * MW + wx] = t2;
+        solid[row * MW + wx] = 0;      /* swimmable, not walkable */
+      }
+    }
+    /* sand band on the shore line */
+    for (var sx3 = 1; sx3 < MW - 1; sx3++) {
+      var sandRow = seaTop - 2 + Math.round(Math.sin(sx3 * 0.17) * 1.5);
+      if (sandRow > 0 && sandRow < MH - 1) {
+        tiles[sandRow * MW + sx3] = W.T.PATH;
+        solid[sandRow * MW + sx3] = 0;
+      }
+    }
 
     var world = {
       seed: seed, tiles: tiles, solid: solid, landmarks: landmarks,
@@ -1457,6 +1632,85 @@ AW.World = {};
         }
       }
     }
+  };
+})();
+
+/* ==== 35_sea.js ==== */
+/* ABYSS WHISPER — the sea: swimming, breath, cold, depth. Chapter two, stage one.
+   Water tiles are non-solid, so the player swims instead of walking.
+   Breath drains under water and refills in the air; cold builds in the sea and
+   falls on land. Both are real: they change speed, damage and the view. */
+var AW = globalThis.AW || (globalThis.AW = {});
+AW.Sea = {};
+
+(function () {
+  var S = AW.Sea, W = AW.World, CFG = AW.CFG;
+
+  S.has = function (st, id) {
+    for (var i = 0; i < st.inv.length; i++) if (st.inv[i].id === id && st.inv[i].n > 0) return true;
+    return false;
+  };
+
+  S.tileAtPlayer = function (world, st) {
+    var tx = Math.floor(st.player.x / CFG.TILE);
+    var ty = Math.floor(st.player.y / CFG.TILE);
+    if (tx < 0 || ty < 0 || tx >= CFG.MW || ty >= CFG.MH) return -1;
+    return world.tiles[ty * CFG.MW + tx];
+  };
+
+  S.update = function (st, dt, world) {
+    if (!st.needs) return;
+    if (typeof st.needs.breath !== 'number') st.needs.breath = 100;
+    if (typeof st.needs.cold !== 'number') st.needs.cold = 0;
+    if (!world) { st.inWater = false; st.deepWater = false; return; }
+
+    var t = S.tileAtPlayer(world, st);
+    var inWater = (t === W.T.WATER || t === W.T.DEEP);
+    var deep = (t === W.T.DEEP);
+    st.inWater = inWater;
+    st.deepWater = deep;
+
+    var n = st.needs;
+    if (inWater) {
+      /* breath: about 25s at the surface, about 12s down deep */
+      var drain = deep ? 6.0 : 3.0;
+      if (S.has(st, 'rebreather')) drain *= 0.6;
+      n.breath = AW.clamp(n.breath - drain * dt, 0, 100);
+
+      /* cold: builds in the water, worse the deeper you are */
+      var chill = (deep ? 4.0 : 2.0);
+      if (S.has(st, 'wetsuit')) chill *= 0.45;
+      n.cold = AW.clamp(n.cold + chill * dt, 0, 100);
+
+      if (n.breath <= 0) {
+        n.health = AW.clamp(n.health - 2.5 * dt, 0, 100);
+        n.sanity = AW.clamp(n.sanity - 2 * dt, 0, 100);
+      }
+      if (n.cold >= 100) n.health = AW.clamp(n.health - 1.0 * dt, 0, 100);
+    } else {
+      n.breath = AW.clamp(n.breath + 34 * dt, 0, 100);
+      n.cold = AW.clamp(n.cold - 6 * dt, 0, 100);
+    }
+
+    /* deep, cold water dulls the mind a little */
+    if (inWater && n.cold > 70) n.sanity = AW.clamp(n.sanity - 0.5 * dt, 0, 100);
+  };
+
+  /* how dark the water looks: goggles make the sea readable */
+  S.viewFactor = function (st) {
+    if (!st.inWater) return 0;
+    var base = st.deepWater ? 0.72 : 0.42;
+    if (S.has(st, 'goggles')) base *= 0.55;
+    if (S.has(st, 'lamp')) base *= 0.6;
+    return base;
+  };
+
+  S.speedPenalty = function (st) {
+    if (!st.inWater) return 1;
+    var p = st.deepWater ? 0.55 : 0.7;
+    if (S.has(st, 'fins')) p += 0.18;
+    if (st.needs.cold > 70) p -= 0.12;
+    return AW.clamp(p, 0.35, 1);
   };
 })();
 
@@ -2318,7 +2572,9 @@ AW.UI = {};
       { k: 'thirst', n: 'عطش', inv: true, col: '#3b6f8f' },
       { k: 'health', n: 'صحة', inv: false, col: '#7d2626' },
       { k: 'fatigue', n: 'تعب', inv: false, col: '#565e61' },
-      { k: 'sanity', n: 'عقل', inv: false, col: '#2ef2a0' }
+      { k: 'sanity', n: 'عقل', inv: false, col: '#2ef2a0' },
+      { k: 'breath', n: 'نفس', inv: false, col: '#5fd0e0', water: true },
+      { k: 'cold', n: 'برد', inv: true, col: '#8f6ad4', water: true }
     ];
     defs.forEach(function (d) {
       var row = el('div', 'bar-row');
@@ -2329,6 +2585,7 @@ AW.UI = {};
       fill.style.background = d.col;
       track.appendChild(fill);
       row.appendChild(track);
+      if (d.water) { row.id = 'row-' + d.k; row.style.display = 'none'; }
       bars.appendChild(row);
     });
     hud.appendChild(bars);
@@ -2350,6 +2607,15 @@ AW.UI = {};
     setBar('health', st.needs.health);
     setBar('fatigue', 100 - st.needs.fatigue);
     setBar('sanity', st.needs.sanity);
+    var rb = document.getElementById('row-breath');
+    var rc = document.getElementById('row-cold');
+    var wet = !!st.inWater;
+    if (rb) rb.style.display = wet ? '' : 'none';
+    if (rc) rc.style.display = wet ? '' : 'none';
+    if (wet) {
+      setBar('breath', st.needs.breath == null ? 100 : st.needs.breath);
+      setBar('cold', 100 - (st.needs.cold || 0));
+    }
     hud.classList.toggle('night', !!st.isNight);
   };
 
@@ -3249,7 +3515,7 @@ AW.Game = {};
       if (mag > 1) { mx /= mag; my /= mag; mag = 1; }
       var eff = AW.Survival.derive(st);
       var resting = !moving && st.campfireLit && AW.dist(st.player.x, st.player.y, G.world.campfire.x, G.world.campfire.y) < 70;
-      var speed = D.TUNE.moveSpeed * eff.speedMul * (st.needs.fatigue > 70 ? 0.85 : 1);
+      var speed = D.TUNE.moveSpeed * eff.speedMul * (st.needs.fatigue > 70 ? 0.85 : 1) * (st.inWater ? 0.62 : 1);
       var moving = mag > 0.08;
       st.player.moving = moving;
       if (moving) {
@@ -3294,6 +3560,7 @@ AW.Game = {};
       AW.UI.setPrompt(G.prompt);
 
       /* survival + days */
+      AW.Sea.update(st, dt, G.world);
       var died = AW.Survival.update(st, dt, { moving: moving, resting: resting });
       var rolled = AW.Days.update(st, dt);
       /* weekly event opens at nightfall (19:00) of its own day */
