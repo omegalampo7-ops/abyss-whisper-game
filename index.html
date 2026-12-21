@@ -3072,9 +3072,17 @@ AW.Game = {};
       G.toast('ملأت القربة.');
     } else {
       st.needs.thirst = AW.clamp(st.needs.thirst + 24, 0, 100);
-      st.needs.sanity = AW.clamp(st.needs.sanity - 4, 0, 100);
+      /* drinking raw water costs a little sanity, but never drags the mind below 15 */
+      var rawSan = st.needs.sanity - 2;
+      if (st.needs.sanity > 15) rawSan = Math.max(15, rawSan);
+      st.needs.sanity = AW.clamp(rawSan, 0, 100);
       AW.Audio.sfx('drink', 0.5);
-      G.toast('شربت من البركة مباشرة. الماء بارد أكثر من اللازم.');
+      if (!st.flags.warned_pond) {
+        st.flags.warned_pond = 1;
+        G.toast('الشرب من البركة من غير قربة بيعمل حاجة وحشة — اعمل قربة.');
+      } else {
+        G.toast('شربت من البركة مباشرة. الماء بارد أكثر من اللازم.');
+      }
     }
   };
 
