@@ -4302,10 +4302,17 @@ AW.Game = {};
         if (t === AW.World.T.WATER || t === AW.World.T.DEEP) {
           /* seamless water texture, sampled at a per-tile random offset:
              no repeated dash lattice, and it drifts slowly for movement */
-          var wtex = t === AW.World.T.DEEP ? A.waterTexDeep : A.waterTex;
           var sox = Math.floor(AW.hash(tx, ty, 401) * 240);
           var soy = Math.floor(AW.hash(tx, ty, 402) * 240 + world.waterPhase * 6) % 240;
-          g.drawImage(wtex, sox, soy, 16, 16, px, py, 16, 16);
+          g.drawImage(A.waterTex, sox, soy, 16, 16, px, py, 16, 16);
+          /* depth darkens smoothly with distance from the shore line, so the
+             shallow/deep boundary never shows as tile-aligned steps */
+          var seaTopRow = CFG.MH - 16;
+          var depthA = Math.min(0.30, Math.max(0, (ty - seaTopRow) / 70) * 0.30);
+          if (depthA > 0.004) {
+            g.fillStyle = 'rgba(7,26,42,' + depthA.toFixed(3) + ')';
+            g.fillRect(px, py, 16, 16);
+          }
           /* the sea floor: a sand shelf with a broken top edge, ripples and gravel */
           if (ty >= CFG.MH - 4) {
             var isTopRow = ty === CFG.MH - 4;
