@@ -3729,7 +3729,7 @@ AW.UI = {};
     var o = openOverlay('event');
     var art = el('canvas', 'event-art');
     art.width = 420; art.height = 150;
-    drawEventArt(art.getContext('2d'), ev.art, 420, 150);
+    drawEventArt(art.getContext('2d'), ev.art || 'whisper', 420, 150);
     o.appendChild(art);
     var box = el('div', 'box wide event-box');
     box.appendChild(el('h3', 'beat-sub', ev.sub));
@@ -3757,6 +3757,7 @@ AW.UI = {};
   };
 
   function drawEventArt(g, kind, w, h) {
+    if (!kind) kind = 'whisper';          /* chapter two events carry no art key */
     g.fillStyle = '#04060a'; g.fillRect(0, 0, w, h);
     var rng = AW.rng(kind.length * 977 + 13);
     if (kind === 'tide') {
