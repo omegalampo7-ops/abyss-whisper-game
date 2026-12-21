@@ -3150,6 +3150,13 @@ AW.Game = {};
   G.onNewDay = function () {
     var st = G.st;
     G.saveNow();
+    /* chapter one closes first: nothing else may pre-empt its ending screen */
+    if (st.day >= 36 && !st.flags.chapter1_done) {
+      st.flags.chapter1_done = 1;
+      G.saveNow();
+      AW.UI.showChapterEnd(st);
+      return;
+    }
     /* weekly event at nightfall of each 7th day */
     var ev = AW.Story.eventForDay(st.day);
     if (ev && !st.flags['event_' + ev.id]) {
@@ -3158,11 +3165,6 @@ AW.Game = {};
     }
     var beat = AW.Story.checkBeat(st);
     if (beat) { AW.UI.showBeat(beat); return; }
-    if (st.day >= 36 && !st.flags.chapter1_done) {
-      st.flags.chapter1_done = 1;
-      AW.UI.showChapterEnd(st);
-      return;
-    }
   };
 
   G.chooseEventChoice = function (i) {
