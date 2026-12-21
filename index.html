@@ -1803,8 +1803,10 @@ AW.SeaArt = {};
         var h = AW.hash(tx, ty, 733);
         var px = tx * T + 8, py = ty * T + 8;
         var deep = isDeep(tx, ty);
+        var nearFloor = ty >= MH - 6;
+        var nearShore = ty <= seaTop + 2;
         var gapOk = (lastWeed[tx] == null) || (ty - lastWeed[tx] >= 4);
-        if (h < 0.30 && gapOk) {
+        if (h < 0.42 && gapOk && (nearFloor || nearShore)) {
           lastWeed[tx] = ty;
           sea.weeds.push({
             x: px + Math.floor(AW.hash(tx, ty, 11) * 10) - 5,
@@ -1813,9 +1815,9 @@ AW.SeaArt = {};
             kind: Math.floor(AW.hash(tx, ty, 14) * 4),
             ph: AW.hash(tx, ty, 15) * 6.28
           });
-        } else if (h >= 0.30 && h < 0.315) {
+        } else if (h >= 0.42 && h < 0.45 && (nearFloor || nearShore)) {
           sea.rocks.push({ x: px + Math.floor(AW.hash(tx, ty, 26) * 8) - 4, y: py + Math.floor(AW.hash(tx, ty, 27) * 8) - 4, s: 3 + Math.floor(AW.hash(tx, ty, 16) * 7), k: Math.floor(AW.hash(tx, ty, 17) * 3) });
-        } else if (h >= 0.315 && h < 0.35 && deep) {
+        } else if (h >= 0.45 && h < 0.50 && deep && nearFloor) {
           sea.corals.push({ x: px + Math.floor(AW.hash(tx, ty, 28) * 8) - 4, y: py + Math.floor(AW.hash(tx, ty, 29) * 8) - 4, s: 12 + Math.floor(AW.hash(tx, ty, 18) * 12), k: Math.floor(AW.hash(tx, ty, 19) * 3) });
         }
       }
@@ -4217,25 +4219,33 @@ AW.Game = {};
         else frame = A.char.idle[Math.floor(t * 1.4) % 2];
         if (G.st.inWater) {
           /* swimming: body tilted, legs kicking, soft halo so he reads as floating */
-          var kick = Math.sin(t * 7) * 2;
-          g.globalAlpha = 0.22;
-          g.fillStyle = '#9fd8e0';
+          var kick = Math.sin(t * 6.5) * 3;
+          /* halo so he reads as suspended in the water */
+          g.globalAlpha = 0.30;
+          g.fillStyle = '#a8e2ea';
           g.beginPath();
-          if (g.ellipse) g.ellipse(sx, sy + 9, 10, 3, 0, 0, 6.3);
-          else g.arc(sx, sy + 9, 6, 0, 6.3);
+          if (g.ellipse) g.ellipse(sx, sy + 11, 12, 3.5, 0, 0, 6.3);
+          else g.arc(sx, sy + 11, 7, 0, 6.3);
           g.fill();
           g.globalAlpha = 1;
+          /* kicking legs and fins, behind the body */
+          g.fillStyle = '#2c3b40';
+          g.fillRect(sx - 4, sy - 3 + kick, 3, 7);
+          g.fillRect(sx + 2, sy - 3 - kick, 3, 7);
+          g.fillStyle = '#4a8a92';
+          g.fillRect(sx - 6, sy + 3 + kick, 5, 2);
+          g.fillRect(sx + 2, sy + 3 - kick, 5, 2);
+          /* body tilted forward like a swimmer */
           g.save();
-          g.translate(sx, sy - 8);
-          g.rotate((pl.dir > 0 ? 1 : -1) * 0.26);
+          g.translate(sx, sy - 7);
+          g.rotate((pl.dir > 0 ? 1 : -1) * 0.38);
           g.drawImage(frame, -8, -14);
           g.restore();
-          g.fillStyle = '#2c3b40';
-          g.fillRect(sx - 3, sy - 4 + kick, 2, 6);
-          g.fillRect(sx + 2, sy - 4 - kick, 2, 6);
-          g.fillStyle = '#3f7078';
-          g.fillRect(sx - 4, sy + 2 + kick, 4, 2);
-          g.fillRect(sx + 1, sy + 2 - kick, 4, 2);
+          /* bubbles trailing behind */
+          g.fillStyle = 'rgba(200,240,245,0.45)';
+          var bx0 = sx - (pl.dir > 0 ? 12 : -8);
+          g.fillRect(bx0, sy - 14 - ((t * 22) % 12), 2, 2);
+          g.fillRect(bx0 + (pl.dir > 0 ? -4 : 4), sy - 20 - ((t * 16) % 14), 1, 1);
         } else {
           g.save();
           if (pl.dir < 0) { g.translate(sx, sy); g.scale(-1, 1); g.drawImage(frame, -8, -26); }
