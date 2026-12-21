@@ -1824,7 +1824,9 @@ AW.SeaArt = {};
             y: py + Math.floor(AW.hash(tx, ty, 12) * 10) - 4,
             h: 10 + Math.floor(AW.hash(tx, ty, 13) * 22) + (deep ? 6 : 0),
             kind: Math.floor(AW.hash(tx, ty, 14) * 4),
-            ph: AW.hash(tx, ty, 15) * 6.28
+            ph: AW.hash(tx, ty, 15) * 6.28,
+            lean: (AW.hash(tx, ty, 31) - 0.5) * 10,
+            wid: 1 + Math.floor(AW.hash(tx, ty, 32) * 3)
           });
         } else if (h >= 0.42 && h < 0.45 && (nearFloor || nearShore)) {
           sea.rocks.push({ x: px + Math.floor(AW.hash(tx, ty, 26) * 8) - 4, y: py + Math.floor(AW.hash(tx, ty, 27) * 8) - 4, s: 3 + Math.floor(AW.hash(tx, ty, 16) * 7), k: Math.floor(AW.hash(tx, ty, 17) * 3) });
@@ -1847,7 +1849,10 @@ AW.SeaArt = {};
           oy: Math.floor(AW.hash(i, f, 62) * 20) - 10,
           sz: 6 + Math.floor(AW.hash(i, f, 63) * 5),
           ph: AW.hash(i, f, 64) * 6.28,
-          sp: 0.6 + AW.hash(i, f, 65) * 0.8
+          sp: 0.6 + AW.hash(i, f, 65) * 0.8,
+          sc: [0.6, 0.85, 1.1][Math.floor(AW.hash(i, f, 67) * 3)],
+          shp: Math.floor(AW.hash(i, f, 68) * 3),
+          flip: AW.hash(i, f, 69) < 0.5
         });
       }
       sea.schools.push({
@@ -1977,7 +1982,10 @@ AW.SeaArt = {};
         var frac = bi / bands;
         var y0 = -30 + (fadeTo + 30) * frac;
         var y1 = -30 + (fadeTo + 30) * (bi + 1) / bands;
-        var a = 0.15 * (1 - frac) * (1 - frac);
+        var a = 0.17 * (1 - frac) * (1 - frac);
+        /* fade in from the very top so there is no hard edge at the screen top */
+        var topFade = Math.min(1, (y0 + 30) / 70);
+        a *= topFade;
         if (a < 0.004) continue;
         /* interpolate between the vanishing point and the bottom of the shaft */
         function edge(ff) {
@@ -1990,8 +1998,8 @@ AW.SeaArt = {};
         var lx1 = e1[0] - e1[1] * 0.5, ww1 = e1[1];
         var hg = g.createLinearGradient(lx0, 0, lx0 + ww0, 0);
         hg.addColorStop(0, 'rgba(150,220,235,0)');
-        hg.addColorStop(0.4, 'rgba(165,232,244,' + a.toFixed(3) + ')');
-        hg.addColorStop(0.6, 'rgba(165,232,244,' + a.toFixed(3) + ')');
+        hg.addColorStop(0.4, 'rgba(186,246,255,' + a.toFixed(3) + ')');
+        hg.addColorStop(0.6, 'rgba(186,246,255,' + a.toFixed(3) + ')');
         hg.addColorStop(1, 'rgba(150,220,235,0)');
         g.fillStyle = hg;
         g.beginPath();
@@ -2065,20 +2073,23 @@ AW.SeaArt = {};
         g.fillStyle = tip;
         g.fillRect(cx - Math.round(co.s * 0.6) + sway, cy - Math.round(co.s * 0.6), Math.round(co.s * 1.2), 1);
       } else {
-        /* staghorn coral: forked diagonal branches */
-        var baseY = cy, midY = cy - Math.round(co.s * 0.5);
-        g.fillRect(cx - 1, midY, 3, Math.round(co.s * 0.5));
-        g.fillRect(cx - 6 + sway, midY - 4, 3, 7);
-        g.fillRect(cx + 4 + sway, midY - 5, 3, 8);
-        g.fillRect(cx - 9 + sway, midY - 10, 2, 7);
-        g.fillRect(cx - 3 + sway, midY - 12, 2, 9);
-        g.fillRect(cx + 7 + sway, midY - 11, 2, 7);
-        g.fillRect(cx + 1 + sway, midY - 14, 2, 9);
+        /* staghorn coral: branches that walk diagonally, 2px steps */
+        var midY = cy - Math.round(co.s * 0.45);
+        g.fillRect(cx - 1, midY, 3, Math.round(co.s * 0.45));
+        function branch(bx0, by0, dx, dy, len) {
+          for (var st2 = 0; st2 < len; st2++) {
+            var px2 = bx0 + Math.round(dx * st2);
+            var py2 = by0 - Math.round(dy * st2);
+            g.fillRect(px2, py2, 2, 2);
+          }
+        }
+        branch(cx - 1, midY, -1.1, 1.2, Math.round(co.s * 0.5));
+        branch(cx + 1, midY, 1.0, 1.1, Math.round(co.s * 0.45));
+        branch(cx - 5 + sway, midY - Math.round(co.s * 0.5), -0.9, 1.3, Math.round(co.s * 0.35));
+        branch(cx + 4 + sway, midY - Math.round(co.s * 0.45), 0.9, 1.2, Math.round(co.s * 0.35));
         g.fillStyle = tip;
-        g.fillRect(cx - 9 + sway, midY - 10, 2, 2);
-        g.fillRect(cx - 3 + sway, midY - 12, 2, 2);
-        g.fillRect(cx + 7 + sway, midY - 11, 2, 2);
-        g.fillRect(cx + 1 + sway, midY - 14, 2, 2);
+        g.fillRect(cx - 1 + Math.round(-1.1 * co.s * 0.5), midY - Math.round(1.2 * co.s * 0.5), 2, 2);
+        g.fillRect(cx + 1 + Math.round(1.0 * co.s * 0.45), midY - Math.round(1.1 * co.s * 0.45), 2, 2);
       }
     }
 
@@ -2089,13 +2100,39 @@ AW.SeaArt = {};
       var wx = Math.round(wd.x - cam.x), wy = Math.round(wd.y - cam.y);
       var sway2 = Math.sin(t * 1.1 + wd.ph) * (3 + wd.h * 0.06);
       var col = wd.kind === 0 ? '#1f5a3c' : (wd.kind === 1 ? '#2a6b46' : (wd.kind === 2 ? '#17503f' : '#356b3a'));
-      g.fillStyle = col;
       var segs = Math.max(3, Math.floor(wd.h / 6));
-      for (var sgi = 0; sgi < segs; sgi++) {
-        var fy = wy - sgi * (wd.h / segs);
-        var off = Math.sin(t * 1.2 + wd.ph + sgi * 0.6) * (sgi * 0.55);
-        var ww = Math.max(1, 3 - Math.floor(sgi / 3));
-        g.fillRect(Math.round(wx + off), Math.round(fy), ww, Math.ceil(wd.h / segs) + 1);
+      var segH = Math.ceil(wd.h / segs) + 1;
+      function blade(bx, bw, spread, curl) {
+        g.fillStyle = col;
+        for (var sgi = 0; sgi < segs; sgi++) {
+          var fy = wy - sgi * (wd.h / segs);
+          var off = Math.sin(t * 1.2 + wd.ph + sgi * 0.6) * (sgi * 0.55) + wd.lean * (sgi / segs) * 0.5 + spread * sgi + (curl ? Math.sin(sgi * 1.4 + wd.ph) * 2 : 0);
+          var ww = Math.max(1, bw - Math.floor(sgi / 3));
+          g.fillRect(Math.round(wx + bx + off), Math.round(fy), ww, segH);
+        }
+      }
+      if (wd.kind === 0) {
+        /* thin single blade */
+        blade(0, wd.wid, 0, false);
+      } else if (wd.kind === 1) {
+        /* broad leaf blade with a notched edge */
+        blade(0, wd.wid + 2, 0, false);
+        g.fillStyle = '#2f7a50';
+        for (var nt = 2; nt < segs; nt += 3) {
+          g.fillRect(Math.round(wx + 1 + Math.sin(t * 1.2 + wd.ph + nt * 0.6) * (nt * 0.55) + wd.lean * (nt / segs) * 0.5), Math.round(wy - nt * (wd.h / segs)), wd.wid + 1, 1);
+        }
+      } else if (wd.kind === 2) {
+        /* forked: two blades that split from the base */
+        blade(-1, 2, 0.9, false);
+        blade(2, 2, -0.7, false);
+      } else {
+        /* curled with small side leaves */
+        blade(0, Math.max(1, wd.wid - 1), 0, true);
+        g.fillStyle = '#3f7a44';
+        for (var lv = 2; lv < segs; lv += 2) {
+          var lx = wx + Math.sin(t * 1.2 + wd.ph + lv * 0.6) * (lv * 0.55) + wd.lean * (lv / segs) * 0.5;
+          g.fillRect(Math.round(lx + (lv % 4 === 0 ? -2 : 2)), Math.round(wy - lv * (wd.h / segs)), 2, 1);
+        }
       }
     }
   };
@@ -2181,22 +2218,36 @@ AW.SeaArt = {};
         var wob = Math.sin(t * 2.2 * fi.sp + fi.ph) * 3;
         var fx = Math.round(sx + fi.ox + wob - cam.x);
         var fy = Math.round(sy + fi.oy + Math.cos(t * 1.6 + fi.ph) * 2 - cam.y);
-        var sz = fi.sz;
+        var sz = Math.max(3, Math.round(fi.sz * fi.sc));
         var tail = Math.sin(t * 6 * fi.sp + fi.ph) > 0 ? 1 : -1;
+        var dir = fi.flip ? -1 : 1;
+        var bx = fi.flip ? fx - sz : fx;
         g.fillStyle = 'rgba(4,16,22,0.5)';
-        g.fillRect(fx - 2, fy + 3, sz + 4, 1);
+        g.fillRect(bx - 2, fy + 3, sz + 4, 1);
         g.fillStyle = body;
-        g.fillRect(fx, fy, sz + 1, 3);
-        g.fillRect(fx + 1, fy - 1, sz - 2, 1);
-        /* tail fin */
-        g.fillRect(fx - 3, fy - 1 + tail, 2, 2);
-        g.fillRect(fx - 4, fy - 2 + tail, 1, 3);
+        if (fi.shp === 0) {
+          /* slim dart */
+          g.fillRect(bx, fy, sz + 1, 3);
+          g.fillRect(bx + 1, fy - 1, sz - 2, 1);
+        } else if (fi.shp === 1) {
+          /* round-bodied */
+          g.fillRect(bx, fy - 1, sz, 5);
+          g.fillRect(bx + 1, fy - 2, sz - 3, 1);
+          g.fillRect(bx + 1, fy + 4, sz - 3, 1);
+        } else {
+          /* long eel-slim */
+          g.fillRect(bx - 1, fy + 1, sz + 3, 2);
+          g.fillRect(bx, fy, sz + 1, 1);
+        }
+        /* tail fin on the side the fish is facing away from */
+        g.fillRect(bx - 3 * dir, fy - 1 + tail, 2, 2);
+        g.fillRect(bx - 4 * dir, fy - 2 + tail, 1, 3);
         /* highlight along the back and a bright eye */
         g.fillStyle = 'rgba(226,246,240,0.85)';
-        g.fillRect(fx + 1, fy, sz - 2, 1);
-        g.fillRect(fx + sz - 1, fy + 1, 1, 1);
+        g.fillRect(bx + 1, fy, sz - 2, 1);
+        g.fillRect(bx + sz - 1, fy + 1, 1, 1);
         g.fillStyle = 'rgba(4,16,22,0.65)';
-        g.fillRect(fx + sz, fy, 1, 1);
+        g.fillRect(bx + sz * dir, fy, 1, 1);
       }
     }
   };
