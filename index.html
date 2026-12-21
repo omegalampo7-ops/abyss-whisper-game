@@ -2078,49 +2078,62 @@ AW.SeaArt = {};
       if (rk.k === 1) { g.fillStyle = '#2b5f5a'; g.fillRect(x + 1, y - 9, 2, 3); g.fillRect(x + 3, y - 8, 1, 2); }
     }
 
-    /* coral: three silhouettes, red-brown against the blue */
+    /* coral: thin branching silhouettes, one or two pixels thick */
     for (var c = 0; c < sea.corals.length; c++) {
       var co = sea.corals[c];
       if (!vis(co.x, co.y, 24)) continue;
+      var cy0 = Math.round(co.y - cam.y);
+      if (cy0 < 8 || cy0 > VH - 8) continue;   /* a clipped coral reads as a red dot */
       var cx = Math.round(co.x - cam.x), cy = Math.round(co.y - cam.y);
-      var sway = Math.sin(t * 0.8 + co.x * 0.05) * 1.5;
-      g.fillStyle = co.k === 0 ? '#8d3742' : (co.k === 1 ? '#a3552f' : '#6d3050');
-      var tip = co.k === 0 ? '#b5525c' : (co.k === 1 ? '#c47446' : '#8c4a70');
-      if (co.k === 0) {
-        /* branching fan coral */
-        g.fillRect(cx - 2, cy - Math.round(co.s * 0.55), 4, Math.round(co.s * 0.55));
-        g.fillRect(cx - Math.round(co.s * 0.55) + sway, cy - co.s, 3, Math.round(co.s * 0.5));
-        g.fillRect(cx + Math.round(co.s * 0.45) + sway, cy - Math.round(co.s * 0.85), 3, Math.round(co.s * 0.45));
-        g.fillRect(cx - 3 + sway, cy - Math.round(co.s * 0.55), 6, 3);
-        g.fillRect(cx + Math.round(co.s * 0.2) + sway, cy - Math.round(co.s * 0.6), 4, 2);
-        g.fillStyle = tip;
-        g.fillRect(cx - Math.round(co.s * 0.55) + sway, cy - co.s, 3, 2);
-        g.fillRect(cx + Math.round(co.s * 0.45) + sway, cy - Math.round(co.s * 0.85), 3, 2);
-      } else if (co.k === 1) {
-        /* flat table coral */
-        g.fillRect(cx - 2, cy - Math.round(co.s * 0.45), 4, Math.round(co.s * 0.45));
-        g.fillRect(cx - Math.round(co.s * 0.6) + sway, cy - Math.round(co.s * 0.6), Math.round(co.s * 1.2), 4);
-        g.fillRect(cx - Math.round(co.s * 0.35) + sway, cy - Math.round(co.s * 0.78), Math.round(co.s * 0.7), 3);
-        g.fillStyle = tip;
-        g.fillRect(cx - Math.round(co.s * 0.6) + sway, cy - Math.round(co.s * 0.6), Math.round(co.s * 1.2), 1);
-      } else {
-        /* staghorn coral: branches that walk diagonally, 2px steps */
-        var midY = cy - Math.round(co.s * 0.45);
-        g.fillRect(cx - 1, midY, 3, Math.round(co.s * 0.45));
-        function branch(bx0, by0, dx, dy, len) {
-          for (var st2 = 0; st2 < len; st2++) {
-            var px2 = bx0 + Math.round(dx * st2);
-            var py2 = by0 - Math.round(dy * st2);
-            g.fillRect(px2, py2, 2, 2);
-          }
+      var sway = Math.sin(t * 0.8 + co.x * 0.05) * 1.2;
+      var main = co.k === 0 ? '#8d3742' : (co.k === 1 ? '#a3552f' : '#6d3050');
+      var tip = co.k === 0 ? '#c06470' : (co.k === 1 ? '#cf8a58' : '#9c5c80');
+      var sc3 = Math.max(8, Math.round(co.s * 0.75));
+      function stalk(x0, y0, dx, dy, len, col) {
+        g.fillStyle = col;
+        for (var q = 0; q < len; q++) {
+          var xq = Math.round(x0 + dx * q);
+          var yq = Math.round(y0 - dy * q);
+          g.fillRect(xq, yq, 1, 1);
+          if (q > 2 && q % 4 === 0) g.fillRect(xq + 1, yq, 1, 1);
         }
-        branch(cx - 1, midY, -1.1, 1.2, Math.round(co.s * 0.5));
-        branch(cx + 1, midY, 1.0, 1.1, Math.round(co.s * 0.45));
-        branch(cx - 5 + sway, midY - Math.round(co.s * 0.5), -0.9, 1.3, Math.round(co.s * 0.35));
-        branch(cx + 4 + sway, midY - Math.round(co.s * 0.45), 0.9, 1.2, Math.round(co.s * 0.35));
+      }
+      if (co.k === 0) {
+        /* fan coral: five thin ribs spreading from one base */
+        g.fillStyle = main;
+        g.fillRect(cx - 1, cy - 3, 2, 4);
+        stalk(cx, cy - 3, -0.55, 1.0, sc3, main);
+        stalk(cx + 1, cy - 3, 0.55, 1.0, sc3, main);
+        stalk(cx - 1, cy - 3, -0.15, 1.15, sc3 + 3, main);
+        stalk(cx, cy - 3, 0.2, 1.05, sc3 + 1, main);
         g.fillStyle = tip;
-        g.fillRect(cx - 1 + Math.round(-1.1 * co.s * 0.5), midY - Math.round(1.2 * co.s * 0.5), 2, 2);
-        g.fillRect(cx + 1 + Math.round(1.0 * co.s * 0.45), midY - Math.round(1.1 * co.s * 0.45), 2, 2);
+        g.fillRect(Math.round(cx - 0.55 * sc3), Math.round(cy - 3 - sc3), 1, 2);
+        g.fillRect(Math.round(cx + 1 + 0.55 * sc3), Math.round(cy - 3 - sc3), 1, 2);
+        g.fillRect(Math.round(cx - 1 - 0.15 * (sc3 + 3)), Math.round(cy - 3 - 1.15 * (sc3 + 3)), 1, 2);
+      } else if (co.k === 1) {
+        /* table coral: a thin plate on a short stalk, wavy edge */
+        g.fillStyle = main;
+        g.fillRect(cx - 1, cy - 4, 2, 5);
+        var plateW = Math.round(sc3 * 0.9);
+        for (var w2 = -plateW; w2 <= plateW; w2++) {
+          var wob2 = Math.round(Math.sin(w2 * 0.7 + co.x) * 1.5);
+          g.fillRect(cx + w2, cy - 6 + wob2, 1, 2);
+          if (Math.abs(w2) < plateW - 2) g.fillRect(cx + w2, cy - 4 + wob2, 1, 1);
+        }
+        g.fillStyle = tip;
+        g.fillRect(cx - plateW, cy - 6, 2, 1);
+        g.fillRect(cx + plateW - 1, cy - 6, 2, 1);
+      } else {
+        /* staghorn: thin branches walking diagonally, with clear gaps */
+        g.fillStyle = main;
+        g.fillRect(cx - 1, cy - 4, 2, 5);
+        stalk(cx, cy - 4, -0.45, 1.0, Math.round(sc3 * 0.9), main);
+        stalk(cx + 1, cy - 4, 0.5, 0.95, Math.round(sc3 * 0.8), main);
+        stalk(cx - Math.round(sc3 * 0.45), cy - 4 - Math.round(sc3 * 0.9), -0.4, 1.0, Math.round(sc3 * 0.5), main);
+        stalk(cx + Math.round(sc3 * 0.5), cy - 4 - Math.round(sc3 * 0.8), 0.45, 0.95, Math.round(sc3 * 0.5), main);
+        g.fillStyle = tip;
+        g.fillRect(cx - Math.round(sc3 * 0.45) - Math.round(sc3 * 0.2), cy - 4 - Math.round(sc3 * 1.4), 1, 2);
+        g.fillRect(cx + Math.round(sc3 * 0.5) + Math.round(sc3 * 0.22), cy - 4 - Math.round(sc3 * 1.3), 1, 2);
       }
     }
 
@@ -2129,13 +2142,20 @@ AW.SeaArt = {};
       var wd = sea.weeds[w];
       if (!vis(wd.x, wd.y, 60)) continue;
       var wx = Math.round(wd.x - cam.x), wy = Math.round(wd.y - cam.y);
-      /* a small mound and shadow at the base so the plant stands on ground */
-      g.fillStyle = 'rgba(52,48,34,0.85)';
-      g.fillRect(Math.round(wx - 3), Math.round(wy + 1), 7, 2);
-      g.fillStyle = 'rgba(74,68,48,0.7)';
-      g.fillRect(Math.round(wx - 2), Math.round(wy), 5, 1);
-      g.fillStyle = 'rgba(4,16,22,0.35)';
-      g.fillRect(Math.round(wx - 4), Math.round(wy + 3), 9, 1);
+      /* the plant grows out of a small rock shelf: broken top edge, dark underside */
+      var rw = 5 + Math.floor(wd.wid * 2);
+      var rTop = Math.round(wy) + 1;
+      g.fillStyle = '#243136';
+      g.fillRect(Math.round(wx - rw), rTop + 1, rw * 2, 3);
+      g.fillStyle = '#33454a';
+      for (var rxi = -rw; rxi < rw; rxi++) {
+        var bump = (Math.abs(rxi) % 3 === 0) ? 1 : 0;
+        g.fillRect(Math.round(wx + rxi), rTop - bump, 1, 2 + bump);
+      }
+      g.fillStyle = '#4a6066';
+      g.fillRect(Math.round(wx - rw + 1), rTop - 1, Math.max(2, rw - 2), 1);
+      g.fillStyle = 'rgba(4,16,22,0.4)';
+      g.fillRect(Math.round(wx - rw - 1), rTop + 4, rw * 2 + 2, 1);
       var sway2 = Math.sin(t * 1.1 + wd.ph) * (3 + wd.h * 0.06);
       var col = wd.kind === 0 ? '#1f5a3c' : (wd.kind === 1 ? '#2a6b46' : (wd.kind === 2 ? '#17503f' : '#356b3a'));
       var segs = Math.max(3, Math.floor(wd.h / 6));
@@ -2245,54 +2265,61 @@ AW.SeaArt = {};
     var sea = world.sea;
     if (!sea) return;
     var VW = CFG.VW, VH = CFG.VH;
-    var tints = [['#3f7f86', '#77b6b4'], ['#5f7f5c', '#9dbf8e'], ['#7f7452', '#bdb083']];
+    var tints = [['#3f7f86', '#8ec8c4'], ['#5f7f5c', '#a8c996'], ['#7f7452', '#cbbd8c']];
     for (var i = 0; i < sea.schools.length; i++) {
       var s = sea.schools[i];
       var sx = (s.px0 == null ? s.cx : s.px0), sy = (s.py0 == null ? s.cy : s.py0);
-      if (sx - cam.x < -120 || sy - cam.y < -120 || sx - cam.x > VW + 120 || sy - cam.y > VH + 120) continue;
-      var pair = tints[s.tint % 3], body = pair[0], bellyTone = pair[1];
+      if (sx - cam.x < -140 || sy - cam.y < -140 || sx - cam.x > VW + 140 || sy - cam.y > VH + 140) continue;
+      var pair = tints[s.tint % 3], body = pair[0], belly = pair[1];
       for (var f = 0; f < s.fish.length; f++) {
         var fi = s.fish[f];
         var wob = Math.sin(t * 2.2 * fi.sp + fi.ph) * 3;
         var fx = Math.round(sx + fi.ox + wob - cam.x);
         var fy = Math.round(sy + fi.oy + Math.cos(t * 1.6 + fi.ph) * 2 - cam.y);
-        var sz = Math.max(4, Math.round(fi.sz * fi.sc));
-        var L = fi.shp === 2 ? sz + 7 : sz + 2;      /* 0 nose .. L tail */
-        var hh = fi.shp === 1 ? 2 : 1;               /* half height at the middle */
-        var bx = fx;
-        var tailSw = Math.sin(t * 6 * fi.sp + fi.ph) > 0 ? 1 : 0;
+        var sz = Math.max(5, Math.round(fi.sz * fi.sc));
+        var L = fi.shp === 2 ? sz + 8 : sz + 3;         /* nose .. tail joint */
+        var H = fi.shp === 1 ? 3.4 : (fi.shp === 2 ? 1.3 : 2.2);
+        var sway = Math.sin(t * 6 * fi.sp + fi.ph) * 1;
         function put(lx, ly, col) {
-          var x = fi.flip ? bx + (L - lx) : bx + lx;
+          var x = fi.flip ? fx + (L - lx) : fx + lx;
           g.fillStyle = col;
           g.fillRect(x, fy + ly, 1, 1);
         }
-        /* body: tapered, light belly under, dark line on top */
-        for (var lx = 2; lx <= L - 3; lx++) {
-          var u = (lx - 2) / Math.max(1, (L - 5));
-          var prof = Math.round(hh * Math.sin(Math.PI * (0.15 + 0.85 * u)) * 10) / 10;
-          prof = Math.max(0.6, prof);
+        /* body: a lens, widest a third of the way from the nose, tapering to the tail */
+        for (var lx = 0; lx < L; lx++) {
+          var u = lx / (L - 1);
+          var prof = H * (0.32 + 0.68 * Math.sin(Math.PI * Math.pow(u, 0.8)));
           var top = -Math.round(prof), bot = Math.round(prof);
           for (var ly = top; ly <= bot; ly++) {
-            if (ly === top) put(lx, ly, 'rgba(6,22,28,0.75)');
-            else if (ly > 0) put(lx, ly, bellyTone);
+            if (ly === top) put(lx, ly, 'rgba(6,22,28,0.8)');
+            else if (ly >= bot - 1 && ly > 0) put(lx, ly, belly);
             else put(lx, ly, body);
           }
         }
-        /* forked tail, separated from the body by a 1px gap */
-        put(0, -hh - tailSw, body);
-        put(1, -hh + 1 - tailSw, body);
-        put(0, hh + 1 - tailSw, body);
-        put(1, hh - tailSw, body);
-        put(2, 0, body);
-        /* eye: dark pixel with a one-pixel glint, on the head, above the belly */
+        /* dorsal fin: a small triangle over the widest part */
+        var dFin = Math.round(L * 0.45);
+        put(dFin, -Math.round(H) - 1, body);
+        put(dFin + 1, -Math.round(H) - 1, body);
+        put(dFin + 1, -Math.round(H) - 2, body);
+        put(dFin + 2, -Math.round(H) - 1, body);
+        /* tail: a triangle, 1px gap from the body, wagging */
+        for (var k = 0; k < 6; k++) {
+          var spread = Math.round(k * 0.85);
+          var tx = -1 - k;
+          for (var vy = -spread + sway; vy <= spread + sway; vy++) {
+            if (Math.abs(vy) <= spread) put(tx, Math.round(vy), k > 3 ? belly : body);
+          }
+        }
+        /* eye: dark pixel and a one-pixel glint, on the head above the belly line */
         put(L - 3, -1, 'rgba(4,16,22,0.95)');
-        put(L - 4, -1, 'rgba(230,250,245,0.85)');
+        put(L - 4, -1, 'rgba(235,252,248,0.9)');
         /* soft shadow under the fish */
-        g.fillStyle = 'rgba(4,16,22,0.28)';
-        g.fillRect(bx + 2, fy + hh + 3, L - 5, 1);
+        g.fillStyle = 'rgba(4,16,22,0.22)';
+        g.fillRect(fx + 2, fy + Math.round(H) + 3, L - 6, 1);
       }
     }
   };
+
 
 })();
 
