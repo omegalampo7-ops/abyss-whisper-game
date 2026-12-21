@@ -2142,20 +2142,12 @@ AW.SeaArt = {};
       var wd = sea.weeds[w];
       if (!vis(wd.x, wd.y, 60)) continue;
       var wx = Math.round(wd.x - cam.x), wy = Math.round(wd.y - cam.y);
-      /* the plant grows out of a small rock shelf: broken top edge, dark underside */
-      var rw = 5 + Math.floor(wd.wid * 2);
-      var rTop = Math.round(wy) + 1;
-      g.fillStyle = '#243136';
-      g.fillRect(Math.round(wx - rw), rTop + 1, rw * 2, 3);
-      g.fillStyle = '#33454a';
-      for (var rxi = -rw; rxi < rw; rxi++) {
-        var bump = (Math.abs(rxi) % 3 === 0) ? 1 : 0;
-        g.fillRect(Math.round(wx + rxi), rTop - bump, 1, 2 + bump);
-      }
-      g.fillStyle = '#4a6066';
-      g.fillRect(Math.round(wx - rw + 1), rTop - 1, Math.max(2, rw - 2), 1);
-      g.fillStyle = 'rgba(4,16,22,0.4)';
-      g.fillRect(Math.round(wx - rw - 1), rTop + 4, rw * 2 + 2, 1);
+      /* open-water weed: no root block at all, just a soft shadow at the base */
+      g.fillStyle = 'rgba(4,16,22,0.22)';
+      g.beginPath();
+      if (g.ellipse) g.ellipse(Math.round(wx), Math.round(wy) + 2, 4 + wd.wid, 1.6, 0, 0, 6.3);
+      else g.arc(Math.round(wx), Math.round(wy) + 2, 4, 0, 6.3);
+      g.fill();
       var sway2 = Math.sin(t * 1.1 + wd.ph) * (3 + wd.h * 0.06);
       var col = wd.kind === 0 ? '#1f5a3c' : (wd.kind === 1 ? '#2a6b46' : (wd.kind === 2 ? '#17503f' : '#356b3a'));
       var segs = Math.max(3, Math.floor(wd.h / 6));
