@@ -1726,13 +1726,19 @@ AW.Sea = {};
     var deep = (t === W.T.DEEP);
     st.inWater = inWater;
     st.deepWater = deep;
+    if (!inWater) st.diveDepth = 0;
+    if (typeof st.diveDepth !== 'number') st.diveDepth = 0;
 
     var n = st.needs;
     if (inWater) {
-      /* breath: about 25s at the surface, about 12s down deep */
-      var drain = deep ? 6.0 : 3.0;
+      /* depth 0 = floating on the surface and breathing; 1 = shallow dive; 2 = deep */
+      var dd = st.diveDepth || 0;
+      if (dd === 0) {
+        n.breath = AW.clamp(n.breath + 30 * dt, 0, 100);
+      }
+      var drain = (deep ? 5.0 : 2.6) * (dd >= 2 ? 1.5 : (dd === 1 ? 1.0 : 0));
       if (S.has(st, 'rebreather')) drain *= 0.6;
-      n.breath = AW.clamp(n.breath - drain * dt, 0, 100);
+      if (drain > 0) n.breath = AW.clamp(n.breath - drain * dt, 0, 100);
 
       /* cold: builds in the water, worse the deeper you are */
       var chill = (deep ? 4.0 : 2.0);
@@ -1740,8 +1746,13 @@ AW.Sea = {};
       n.cold = AW.clamp(n.cold + chill * dt, 0, 100);
 
       if (n.breath <= 0) {
-        n.health = AW.clamp(n.health - 2.5 * dt, 0, 100);
-        n.sanity = AW.clamp(n.sanity - 2 * dt, 0, 100);
+        if ((st.diveDepth || 0) > 0) {
+          st.diveDepth = 0;            /* the body forces you up */
+          n.breath = 6;
+        } else {
+          n.health = AW.clamp(n.health - 2.5 * dt, 0, 100);
+          n.sanity = AW.clamp(n.sanity - 2 * dt, 0, 100);
+        }
       }
       if (n.cold >= 100) n.health = AW.clamp(n.health - 1.0 * dt, 0, 100);
     } else {
@@ -1756,7 +1767,7 @@ AW.Sea = {};
   /* how dark the water looks: goggles make the sea readable */
   S.viewFactor = function (st) {
     if (!st.inWater) return 0;
-    var base = st.deepWater ? 0.72 : 0.42;
+    var base = 0.22 + (st.diveDepth || 0) * 0.26 + (st.deepWater ? 0.14 : 0);
     if (S.has(st, 'goggles')) base *= 0.55;
     if (S.has(st, 'lamp')) base *= 0.6;
     return base;
@@ -1859,11 +1870,36 @@ AW.SeaArt = {};
       });
     }
 
+    /* sea creatures: jellyfish, crabs, eels, turtles and the deep watcher */
+    sea.critters = [];
+    var spawns = [
+      { kind: 'jelly', n: 8 }, { kind: 'crab', n: 7 }, { kind: 'eel', n: 5 },
+      { kind: 'turtle', n: 3 }, { kind: 'abyss', n: 1 }
+    ];
+    var ci = 0;
+    for (var sp = 0; sp < spawns.length; sp++) {
+      for (var k = 0; k < spawns[sp].n; k++) {
+        ci++;
+        var cxp = 8 + Math.floor(AW.hash(ci, 11, 901) * (MW - 16));
+        var cyp = seaTop + 2 + Math.floor(AW.hash(ci, 13, 902) * 13);
+        if (cyp >= MH - 2) cyp = MH - 3;
+        sea.critters.push({
+          kind: spawns[sp].kind,
+          x: cxp * T, y: cyp * T,
+          vx: (AW.hash(ci, 15, 903) - 0.5) * 26,
+          vy: (AW.hash(ci, 17, 904) - 0.5) * 16,
+          ph: AW.hash(ci, 19, 905) * 6.28,
+          t: 0
+        });
+      }
+    }
+
     world.sea = sea;
     return sea;
   };
 
   /* ---------- animation ---------- */
+  var st2 = null;
   SA.update = function (world, dt, player) {
     var sea = world.sea;
     if (!sea) return;
@@ -1886,6 +1922,32 @@ AW.SeaArt = {};
         }
       }
     }
+    /* critters: wander, flee the player, and the watcher drains the mind */
+    for (var c = 0; c < (sea.critters || []).length; c++) {
+      var cr = sea.critters[c];
+      cr.t += dt;
+      var spd = cr.kind === 'eel' ? 1.6 : (cr.kind === 'crab' ? 0.35 : (cr.kind === 'turtle' ? 0.3 : 0.7));
+      cr.x += cr.vx * dt * spd;
+      cr.y += cr.vy * dt * spd * 0.6 + Math.sin(cr.t * 1.4 + cr.ph) * dt * 6;
+      if (player) {
+        var pd2 = Math.hypot(player.x - cr.x, player.y - cr.y);
+        if (pd2 < 60 && cr.kind !== 'abyss') {
+          cr.vx += (cr.x - player.x) / (pd2 || 1) * dt * 60;
+          cr.vy += (cr.y - player.y) / (pd2 || 1) * dt * 40;
+        }
+        if (cr.kind === 'abyss' && pd2 < 90) {
+          st2 = player;
+          cr.vx *= 0.9;
+        }
+      }
+      cr.vx = Math.max(-30, Math.min(30, cr.vx));
+      cr.vy = Math.max(-18, Math.min(18, cr.vy));
+      if (cr.x < 3 * CFG.TILE) cr.vx = Math.abs(cr.vx);
+      if (cr.x > (CFG.MW - 3) * CFG.TILE) cr.vx = -Math.abs(cr.vx);
+      if (cr.y < (CFG.MH - 15) * CFG.TILE) cr.vy = Math.abs(cr.vy);
+      if (cr.y > (CFG.MH - 2) * CFG.TILE) cr.vy = -Math.abs(cr.vy);
+    }
+
     for (var q = 0; q < sea.plank.length; q++) {
       var pl = sea.plank[q];
       pl.y -= pl.sp * dt * 6;
@@ -1902,27 +1964,34 @@ AW.SeaArt = {};
     /* light shafts falling from the surface */
     g.save();
     g.globalCompositeOperation = 'lighter';
-    for (var i = 0; i < 4; i++) {
-      var bx = ((i * 143 + t * 5) % (VW + 180)) - 90;
-      var sway = Math.sin(t * 0.3 + i * 1.7) * 12;
-      var wTop = 26 + (i % 3) * 16;
-      var wBot = wTop + 46 + (i % 2) * 24;
-      var bands = 10;
-      var fadeTo = VH * 0.6;
+    /* light converges: every shaft leans toward a point above the surface */
+    var vanishX = VW * 0.5 + Math.sin(t * 0.18) * 40;
+    var vanishY = -140;
+    for (var i = 0; i < 7; i++) {
+      var drift = ((i * 96 + t * 4) % (VW + 220)) - 110;
+      var baseX = drift;
+      var spread = 26 + ((i * 7) % 4) * 12;
+      var bands = 12;
+      var fadeTo = VH * 0.66;
       for (var bi = 0; bi < bands; bi++) {
-        var y0 = -20 + (fadeTo + 20) * (bi / bands);
-        var y1 = -20 + (fadeTo + 20) * ((bi + 1) / bands);
         var frac = bi / bands;
-        var a = 0.16 * (1 - frac) * (1 - frac);
+        var y0 = -30 + (fadeTo + 30) * frac;
+        var y1 = -30 + (fadeTo + 30) * (bi + 1) / bands;
+        var a = 0.15 * (1 - frac) * (1 - frac);
         if (a < 0.004) continue;
-        var t0 = bi / bands, t1 = (bi + 1) / bands;
-        var lx0 = bx + sway + (wBot - wTop) * t0 * 0.5;
-        var lx1 = bx + sway + (wBot - wTop) * t1 * 0.5;
-        var ww0 = wTop + (wBot - wTop) * t0;
-        var ww1 = wTop + (wBot - wTop) * t1;
+        /* interpolate between the vanishing point and the bottom of the shaft */
+        function edge(ff) {
+          var px0 = vanishX + (baseX - vanishX) * (ff * 1.35);
+          var w = spread * (0.25 + ff * 1.5);
+          return [px0, w];
+        }
+        var e0 = edge(frac), e1 = edge((bi + 1) / bands);
+        var lx0 = e0[0] - e0[1] * 0.5, ww0 = e0[1];
+        var lx1 = e1[0] - e1[1] * 0.5, ww1 = e1[1];
         var hg = g.createLinearGradient(lx0, 0, lx0 + ww0, 0);
         hg.addColorStop(0, 'rgba(150,220,235,0)');
-        hg.addColorStop(0.45, 'rgba(160,228,240,' + a.toFixed(3) + ')');
+        hg.addColorStop(0.4, 'rgba(165,232,244,' + a.toFixed(3) + ')');
+        hg.addColorStop(0.6, 'rgba(165,232,244,' + a.toFixed(3) + ')');
         hg.addColorStop(1, 'rgba(150,220,235,0)');
         g.fillStyle = hg;
         g.beginPath();
@@ -1996,15 +2065,20 @@ AW.SeaArt = {};
         g.fillStyle = tip;
         g.fillRect(cx - Math.round(co.s * 0.6) + sway, cy - Math.round(co.s * 0.6), Math.round(co.s * 1.2), 1);
       } else {
-        /* tube coral */
-        for (var ct = -1; ct <= 1; ct++) {
-          var tx2 = cx + ct * 4 + sway;
-          var th = co.s - Math.abs(ct) * 3;
-          g.fillRect(tx2 - 1, cy - th, 3, th);
-          g.fillStyle = tip;
-          g.fillRect(tx2 - 1, cy - th, 3, 2);
-          g.fillStyle = co.k === 0 ? '#8d3742' : (co.k === 1 ? '#a3552f' : '#6d3050');
-        }
+        /* staghorn coral: forked diagonal branches */
+        var baseY = cy, midY = cy - Math.round(co.s * 0.5);
+        g.fillRect(cx - 1, midY, 3, Math.round(co.s * 0.5));
+        g.fillRect(cx - 6 + sway, midY - 4, 3, 7);
+        g.fillRect(cx + 4 + sway, midY - 5, 3, 8);
+        g.fillRect(cx - 9 + sway, midY - 10, 2, 7);
+        g.fillRect(cx - 3 + sway, midY - 12, 2, 9);
+        g.fillRect(cx + 7 + sway, midY - 11, 2, 7);
+        g.fillRect(cx + 1 + sway, midY - 14, 2, 9);
+        g.fillStyle = tip;
+        g.fillRect(cx - 9 + sway, midY - 10, 2, 2);
+        g.fillRect(cx - 3 + sway, midY - 12, 2, 2);
+        g.fillRect(cx + 7 + sway, midY - 11, 2, 2);
+        g.fillRect(cx + 1 + sway, midY - 14, 2, 2);
       }
     }
 
@@ -2022,6 +2096,72 @@ AW.SeaArt = {};
         var off = Math.sin(t * 1.2 + wd.ph + sgi * 0.6) * (sgi * 0.55);
         var ww = Math.max(1, 3 - Math.floor(sgi / 3));
         g.fillRect(Math.round(wx + off), Math.round(fy), ww, Math.ceil(wd.h / segs) + 1);
+      }
+    }
+  };
+
+  SA.drawCritters = function (g, world, cam, st, t) {
+    var sea = world.sea;
+    if (!sea || !sea.critters) return;
+    var VW = CFG.VW, VH = CFG.VH;
+    for (var i = 0; i < sea.critters.length; i++) {
+      var c = sea.critters[i];
+      var x = Math.round(c.x - cam.x), y = Math.round(c.y - cam.y);
+      if (x < -40 || y < -60 || x > VW + 40 || y > VH + 40) continue;
+      if (c.kind === 'jelly') {
+        var bob = Math.sin(t * 1.8 + c.ph) * 2;
+        g.fillStyle = 'rgba(186,150,220,0.55)';
+        g.beginPath();
+        if (g.ellipse) g.ellipse(x, y + bob, 7, 5, 0, Math.PI, 0);
+        else g.arc(x, y + bob, 6, Math.PI, 0);
+        g.fill();
+        g.strokeStyle = 'rgba(186,150,220,0.45)';
+        g.lineWidth = 1;
+        for (var tn = -1; tn <= 1; tn++) {
+          g.beginPath();
+          g.moveTo(x + tn * 3, y + bob + 1);
+          g.lineTo(x + tn * 3 + Math.sin(t * 3 + tn + c.ph) * 2, y + bob + 9);
+          g.stroke();
+        }
+      } else if (c.kind === 'crab') {
+        var cw = Math.sin(t * 5 + c.ph) * 1;
+        g.fillStyle = '#8a4a3a';
+        g.fillRect(x - 5, y - 3, 11, 5);
+        g.fillRect(x - 8, y - 2 + cw, 3, 2);
+        g.fillRect(x + 6, y - 2 - cw, 3, 2);
+        g.fillStyle = '#c0705a';
+        g.fillRect(x - 4, y - 4, 9, 1);
+        g.fillStyle = '#e8d9a0';
+        g.fillRect(x - 2, y - 5, 1, 1);
+        g.fillRect(x + 2, y - 5, 1, 1);
+      } else if (c.kind === 'eel') {
+        g.fillStyle = '#2f4a3a';
+        for (var sg = 0; sg < 6; sg++) {
+          var off = Math.sin(t * 6 + c.ph + sg * 0.8) * 2;
+          g.fillRect(x - 1 + off, y + sg * 4 - 10, 3, 4);
+        }
+        g.fillStyle = '#d8e08a';
+        g.fillRect(x - 1, y - 12, 1, 1);
+      } else if (c.kind === 'turtle') {
+        g.fillStyle = '#3f5a3f';
+        g.fillRect(x - 9, y - 4, 18, 8);
+        g.fillStyle = '#5a7a52';
+        g.fillRect(x - 7, y - 5, 14, 2);
+        g.fillStyle = '#2f4a34';
+        g.fillRect(x - 12, y - 1, 4, 2);
+        g.fillRect(x + 8, y - 1, 4, 2);
+        g.fillRect(x - 6, y + 4, 3, 2);
+        g.fillRect(x + 3, y + 4, 3, 2);
+      } else if (c.kind === 'abyss') {
+        var sway2 = Math.sin(t * 0.7 + c.ph) * 3;
+        g.globalAlpha = 0.85;
+        g.fillStyle = '#050d12';
+        g.fillRect(x - 6 + sway2, y - 60, 12, 60);
+        g.fillRect(x - 10 + sway2, y - 44, 20, 16);
+        g.fillStyle = '#2ef2a0';
+        g.fillRect(x - 4 + sway2, y - 52, 2, 2);
+        g.fillRect(x + 2 + sway2, y - 52, 2, 2);
+        g.globalAlpha = 1;
       }
     }
   };
@@ -3586,6 +3726,10 @@ AW.Game = {};
     if (G.interactTarget === 'prop' && G.nearProp) { G.useProp(G.nearProp); return; }
     if (G.nearNode) { G.gather(G.nearNode); return; }
     if (G.nearProp) { G.useProp(G.nearProp); return; }
+    if (st.inWater) {
+      G.diveToggle();
+      return;
+    }
     if (st.nearWater) {
       if (AW.Inv.count(st, 'waterskin') > 0 && AW.Inv.count(st, 'water') < 4) G.drinkFromPond();
       else if (AW.Inv.hasTool(st, 'spear')) G.fish();
@@ -3677,6 +3821,20 @@ AW.Game = {};
       AW.Audio.sfx('whisper', 0.6);
       AW.UI.dialog('الشجرة ذات الوجه', 'نقطتان خضراوان في الجذع تتحركان ببطء.\nالشجرة تتنفّس. تراجعتُ خطوتين، فسكنت.');
       return;
+    }
+  };
+
+  G.diveToggle = function () {
+    var st = G.st;
+    if (!st.inWater) return;
+    var d = st.diveDepth || 0;
+    if (d >= 2) {
+      st.diveDepth = 0;
+      G.toast('صعدت إلى السطح. خدت نفس.');
+    } else {
+      if (st.needs.breath < 25) { G.toast('مش قادر أغوص. محتاج نفس.'); return; }
+      st.diveDepth = d + 1;
+      G.toast(st.diveDepth === 1 ? 'غطست تحت السطح.' : 'نزلت للعمق. البرد بيزيد.');
     }
   };
 
@@ -3908,6 +4066,8 @@ AW.Game = {};
       } else if (G.interactTarget === 'node') {
         var yn = { bush: 'توت', fiber: 'ليف', rock: 'حجر', flintrock: 'صوّان', mushroom: 'فطر', reeds: 'قصب', deadwood: 'خشب', shell: 'صدفة', kelp: 'عشب بحري' };
         G.prompt = 'جمع ' + (yn[G.nearNode.kind] || 'شيء');
+      } else if (st.inWater) {
+        G.prompt = (st.diveDepth || 0) >= 2 ? 'اصعد' : 'اغطس';
       } else if (st.nearWater) {
         G.prompt = (AW.Inv.count(st, 'waterskin') > 0 && AW.Inv.count(st, 'water') < 4) ? 'ملء القربة' :
           (AW.Inv.hasTool(st, 'spear') ? 'اصطياد سمكة' : 'الشرب من البركة');
@@ -4102,6 +4262,7 @@ AW.Game = {};
     if (AW.SeaArt) {
       AW.SeaArt.drawFloor(g, world, cam, G.st, G.t || 0);
       AW.SeaArt.drawFish(g, world, cam, G.st, G.t || 0);
+      AW.SeaArt.drawCritters(g, world, cam, G.st, G.t || 0);
     }
   }
 
@@ -4240,6 +4401,20 @@ AW.Game = {};
           g.translate(sx, sy - 7);
           g.rotate((pl.dir > 0 ? 1 : -1) * 0.38);
           g.drawImage(frame, -8, -14);
+          /* rim light on the side facing the surface */
+          g.globalCompositeOperation = 'lighter';
+          g.globalAlpha = 0.30;
+          g.fillStyle = '#8fd8e8';
+          g.fillRect(-7, -13, 1, 12);
+          g.fillRect(-6, -14, 5, 1);
+          g.globalAlpha = 1;
+          g.globalCompositeOperation = 'source-over';
+          /* diving mask over the face */
+          g.fillStyle = '#2b4a52';
+          g.fillRect(-5, -9, 7, 2);
+          g.fillStyle = '#9fe4ef';
+          g.fillRect(-4, -9, 2, 1);
+          g.fillRect(-1, -9, 2, 1);
           g.restore();
           /* bubbles trailing behind */
           g.fillStyle = 'rgba(200,240,245,0.45)';
