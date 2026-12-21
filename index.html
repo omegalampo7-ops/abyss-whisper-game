@@ -3136,7 +3136,7 @@ AW.Game = {};
   G.lightCampfire = function () { };
 
   G.sleep = function () {
-    if (G.modal && G.modal !== 'campfire') return;
+    if (G.modal && G.modal !== 'campfire' && G.modal !== 'tent') return;
     var st = G.st;
     var wasNight = st.isNight;
     AW.Days.sleep(st);
