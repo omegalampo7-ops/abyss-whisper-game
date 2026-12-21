@@ -54,6 +54,13 @@ html, body {
   background: rgba(8,14,18,0.9); border: 1px solid #24423f;
   color: #b9d8cf; font-size: 12px; padding: 6px 10px; border-radius: 3px;
 }
+#whisper {
+  display: none; position: absolute; left: 50%; bottom: 118px; transform: translateX(-50%);
+  font-size: 12px; padding: 5px 12px; border-radius: 3px;
+  background: rgba(6,12,16,0.88); border: 1px solid rgba(40,70,80,0.7);
+  color: #9fe8ff; max-width: 76vw; text-align: center; letter-spacing: 0.2px;
+}
+#whisper.lie { color: #c9a24a; border-color: rgba(90,70,30,0.8); }
 #toast {
   position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%);
   background: rgba(6,10,14,0.92); border: 1px solid #1d3042;
@@ -193,8 +200,10 @@ html, body {
 <div id="ui">
   <div id="hud"></div>
   <div id="prompt"></div>
+  <div id="whisper"></div>
   <div id="toast"></div>
   <div class="actions">
+    <button id="btn-listen" class="noblock">أنصت</button>
     <button id="btn-act" class="noblock">تفاعل</button>
     <button id="btn-bag" class="noblock">حقيبة</button>
     <button id="btn-craft" class="noblock">صناعة</button>
@@ -1316,28 +1325,28 @@ AW.Data = AW.Data || {};
         { label: 'أبنِ سدًّا من الحجر', fx: { fatigue: -25, health: -6 }, flag: 'built_wall', reply: 'سدّ صغير من حجر مبلول. الماء دار حوله. نجح، لكنه لن ينجح مرتين.' },
         { label: 'أنزل إلى الماء ليلًا', fx: { sanity: -18, health: -10 }, flag: 'night_swim', reply: 'في الماء لم يكن باردًا. رأيتُ تحت السطح أضواء صغيرة تصطف كأنها طريق.' }
       ] },
-    { id: 'saltsong', day: 48, title: 'أغنية الملح',
+    { id: 'saltsong', day: 47, title: 'أغنية الملح',
       text: 'صوت من البحر، منخفض ومنتظم. ليس موجًا. له إيقاع يشبه العدّ.',
       choices: [
         { label: 'أعدّ معه', fx: { sanity: -14 }, flag: 'counted_song', reply: 'عدّيتُ معه حتى ١٣٢. توقّف الصوت عند الرقم نفسه، ثم بدأ من جديد.' },
         { label: 'أغطّي أذنيّ بالملح', fx: { sanity: 6, thirst: -10 }, flag: 'salted_ears', reply: 'ملح في أذنيّ حتى الصباح. سمعتُ دقّات قلبي فقط.' },
         { label: 'أتبع الصوت في الماء', fx: { sanity: -10, fatigue: -20 }, flag: 'followed_song', reply: 'قادني الصوت إلى شقّ في المرجان. بداخله لؤلؤة سوداء.', give: { pearl: 1 } }
       ] },
-    { id: 'drownedman', day: 55, title: 'الغريق',
+    { id: 'drownedman', day: 53, title: 'الغريق',
       text: 'رجل واقف في الماء إلى صدره. لا يتحرك. لا يبدو أنه يتنفّس. وجهه نحو البحر.',
       choices: [
         { label: 'أناديه', fx: { sanity: -20 }, flag: 'called_drowned', reply: 'التفتَ. كان وجهه وجهي، أكبر بعشرين سنة. لم يقل شيئًا.' },
         { label: 'أسحبه إلى الرمل', fx: { fatigue: -30, health: -8 }, flag: 'pulled_drowned', reply: 'كان خفيفًا كأنه من ورق. على الرمل صار ملحًا جافًا وذهب مع الريح.' },
         { label: 'أتركه وأمضي', fx: { sanity: -6 }, flag: 'left_drowned', reply: 'مشيتُ. في الصباح لم يكن هناك أحد، ولا أثر أقدام على الرمل.' }
       ] },
-    { id: 'blackpearl', day: 62, title: 'اللؤلؤة السوداء',
+    { id: 'blackpearl', day: 59, title: 'اللؤلؤة السوداء',
       text: 'على الشاطئ لؤلؤة بحجم كفّي. سوداء، ولا تعكس شيئًا. حين اقتربتُ منها سكن الهمس.',
       choices: [
         { label: 'آخذها', fx: { sanity: -12 }, flag: 'took_pearl', reply: 'باردة كالماء العميق. الهمس رجع بعد ساعة، أقرب.', give: { pearl: 2 } },
         { label: 'أدفنها في الرمل', fx: { sanity: 8, fatigue: -12 }, flag: 'buried_pearl', reply: 'دفنتها بعمق. في الصباح كان الرمل فوقها مبلولًا، والبحر أبعد.' },
         { label: 'أرميها في الماء', fx: { sanity: -4 }, flag: 'threw_pearl', reply: 'غرقت بلا صوت. بعدها لم أسمع الهمس لثلاث ليال.' }
       ] },
-    { id: 'thecount', day: 69, title: 'العدّ',
+    { id: 'thecount', day: 65, title: 'العدّ',
       text: 'على جدار الكهف المغمور، محفور بخطّ صغير: ١٣٢ خطًّا. واحد منها طازج.',
       choices: [
         { label: 'أمحو الخطّ الأخير', fx: { sanity: -16 }, flag: 'erased_count', reply: 'مسحتُه بيدي. في الليلة نفسها حُفر خطّ جديد مكانه.' },
@@ -2857,6 +2866,132 @@ AW.Story = {};
   };
 })();
 
+/* ==== 72_whisper.js ==== */
+/* ABYSS WHISPER — chapter two: the whispers.
+   Listening shows you something you cannot see. It costs the mind, and after
+   a while the whisper stops telling the truth — nothing in the HUD says when. */
+var AW = globalThis.AW || (globalThis.AW = {});
+AW.Whisper = {};
+
+(function () {
+  var W = AW.Whisper;
+
+  W.COST = 8;          /* sanity per listen */
+  W.LIE_AFTER = 5;     /* listens that stay true; the next one lies */
+  W.RADIUS = 340;      /* how far it looks, world px */
+  W.TTL = 8;           /* seconds a mark stays visible */
+  W.LINE_TTL = 4.5;    /* seconds the whisper line stays on screen */
+
+  W.newState = function () {
+    return { listens: 0, marks: [], line: '', lineT: 0, lie: false };
+  };
+
+  W.state = function (st) {
+    if (!st.whisper) st.whisper = W.newState();
+    return st.whisper;
+  };
+
+  function nearest(st, list, n, filt) {
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i];
+      if (!it || (filt && !filt(it))) continue;
+      var d = AW.dist(it.x, it.y, st.player.x, st.player.y);
+      if (d > W.RADIUS) continue;
+      out.push({ it: it, d: d });
+    }
+    out.sort(function (a, b) { return a.d - b.d; });
+    return out.slice(0, n);
+  }
+
+  var NODE_LABEL = {
+    bush: 'توت', fiber: 'ليف', rock: 'حجر', flintrock: 'صوّان', mushroom: 'فطر',
+    reeds: 'قصب', deadwood: 'خشب', shell: 'صدفة', kelp: 'عشب بحري'
+  };
+
+  /* one listen. returns the state so a caller (or a test) can read it */
+  W.listen = function (st, world, G) {
+    var s = W.state(st);
+    s.listens += 1;
+    st.needs.sanity = AW.clamp(st.needs.sanity - W.COST, 0, 100);
+    s.lie = s.listens > W.LIE_AFTER;
+    s.marks = [];
+
+    if (!s.lie) {
+      /* the truth: real resources, the pond, the fire */
+      var nodes = nearest(st, world.nodes, 3, function (n) { return n.amount > 0 && !n.respawn; });
+      for (var i = 0; i < nodes.length; i++) {
+        var n = nodes[i].it;
+        s.marks.push({ x: n.x, y: n.y - 6, kind: 'node', label: NODE_LABEL[n.kind] || 'شيء', t: W.TTL });
+      }
+      if (world.campfire) {
+        var dc = AW.dist(world.campfire.x, world.campfire.y, st.player.x, st.player.y);
+        if (dc < W.RADIUS * 1.4) s.marks.push({ x: world.campfire.x, y: world.campfire.y - 10, kind: 'safe', label: 'النار', t: W.TTL });
+      }
+      s.line = nodes.length ? 'الهمس يدلّ على ' + (NODE_LABEL[nodes[0].it.kind] || 'شيء') + '.'
+                            : 'الهمس لا يجد شيئًا قريبًا.';
+    } else {
+      /* the lie: it points at what can hurt you and calls it a gift */
+      var hazards = nearest(st, world.creatures || [], 2, function (c) {
+        return c.alive !== false && (c.kind === 'watcher' || c.kind === 'eel' || c.kind === 'jelly');
+      });
+      for (var h = 0; h < hazards.length; h++) {
+        var c = hazards[h].it;
+        s.marks.push({ x: c.x, y: c.y - 8, kind: 'lie', label: 'توت', t: W.TTL });
+      }
+      if (!s.marks.length) {
+        /* no creature nearby: it sends you to the water instead */
+        var wx = st.player.x, wy = st.player.y;
+        for (var r = 60; r < W.RADIUS; r += 20) {
+          var hit = false;
+          for (var a = 0; a < 6.283; a += 0.5) {
+            var px = st.player.x + Math.cos(a) * r, py = st.player.y + Math.sin(a) * r;
+            if (AW.World.isWater(world, px, py)) { wx = px; wy = py; hit = true; break; }
+          }
+          if (hit) break;
+        }
+        s.marks.push({ x: wx, y: wy - 6, kind: 'lie', label: 'ماء عذب', t: W.TTL });
+      }
+      s.line = 'الهمس يقول: هنا شيء لك.';
+    }
+    return s;
+  };
+
+  W.update = function (st, dt) {
+    var s = st.whisper;
+    if (!s) return;
+    if (s.lineT > 0) s.lineT -= dt;
+    for (var i = s.marks.length - 1; i >= 0; i--) {
+      s.marks[i].t -= dt;
+      if (s.marks[i].t <= 0) s.marks.splice(i, 1);
+    }
+  };
+
+  /* marks are drawn in world space, before the lighting pass */
+  W.draw = function (g, cam, st) {
+    var s = st.whisper;
+    if (!s || !s.marks.length) return;
+    var t = AW.now() / 1000;
+    for (var i = 0; i < s.marks.length; i++) {
+      var m = s.marks[i];
+      var sx = Math.round(m.x - cam.x), sy = Math.round(m.y - cam.y);
+      if (sx < -40 || sy < -40 || sx > AW.CFG.VW + 40 || sy > AW.CFG.VH + 40) continue;
+      var pulse = 0.55 + 0.45 * Math.sin(t * 3 + i);
+      var col = m.kind === 'lie' ? '201,162,74' : (m.kind === 'safe' ? '217,163,85' : '159,232,255');
+      g.save();
+      g.globalAlpha = 0.35 + 0.45 * pulse;
+      g.strokeStyle = 'rgba(' + col + ',0.9)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.arc(sx, sy, 5 + 2 * pulse, 0, 6.283);
+      g.stroke();
+      g.fillStyle = 'rgba(' + col + ',0.85)';
+      g.fillRect(sx - 1, sy - 1, 2, 2);
+      g.restore();
+    }
+  };
+})();
+
 /* ==== 75_save.js ==== */
 /* ABYSS WHISPER — save / load (localStorage) */
 var AW = globalThis.AW || (globalThis.AW = {});
@@ -2883,7 +3018,8 @@ AW.Save = {};
       torchFuel: st.torchFuel,
       gathered: st.gathered,
       settings: st.settings,
-      sawIntro: st.sawIntro
+      sawIntro: st.sawIntro,
+      whisper: st.whisper ? { listens: st.whisper.listens } : null
     };
   };
 
@@ -3007,6 +3143,7 @@ AW.UI = {};
 
   /* ---------------- action buttons ---------------- */
   U.bindButtons = function () {
+    document.getElementById('btn-listen').addEventListener('click', function () { AW.Game.listen(); });
     document.getElementById('btn-act').addEventListener('click', function () { AW.Game.interact(); });
     document.getElementById('btn-bag').addEventListener('click', function () { AW.Game.openInventory(); });
     document.getElementById('btn-craft').addEventListener('click', function () { AW.Game.openCraft(); });
@@ -3205,6 +3342,17 @@ AW.UI = {};
     });
     hud.appendChild(bars);
   }
+
+  /* the whisper's own line: pale blue while it tells the truth, dull amber once it lies */
+  U.updateWhisper = function (st) {
+    var e = document.getElementById('whisper');
+    if (!e) return;
+    var s = st && st.whisper;
+    if (!s || !s.line || s.lineT <= 0) { e.style.display = 'none'; return; }
+    e.style.display = 'block';
+    e.textContent = s.line;
+    if (s.lie) e.classList.add('lie'); else e.classList.remove('lie');
+  };
 
   U.updateHUD = function (st, G) {
     var dEl = document.getElementById('hud-day');
@@ -3671,6 +3819,31 @@ AW.UI = {};
     o.appendChild(box);
   };
 
+  /* ---------------- chapter two ending ---------------- */
+  U.showChapterEnd2 = function (st) {
+    AW.Game.modal = 'chapterend';
+    var s = st.whisper || { listens: 0 };
+    var o = openOverlay('modal');
+    var box = el('div', 'box wide');
+    box.appendChild(el('h3', 'beat-sub', 'اليوم ' + AW.dig(st.day)));
+    box.appendChild(el('h1', 'chapter', 'نهاية الفصل الثاني'));
+    box.appendChild(el('p', 'lore', AW.dig(st.day) + ' يومًا. ثلاثون منها في الماء. تعلمتُ أن أنزل ببطء، وأن أصمت حين يتكلم البحر.'));
+    box.appendChild(el('p', 'lore', 'البحر لم يطلب مني شيئًا. أعطاني طريقًا للأسفل، وأخذ مني ما كنت أظنه ثابتًا.'));
+    box.appendChild(el('h3', null, 'ما بقي معي'));
+    box.appendChild(el('p', 'jentry', '• مرات أنصتتُ: ' + AW.dig(s.listens)));
+    box.appendChild(el('p', 'jentry', '• العقل: ' + AW.dig(Math.round(st.needs.sanity)) + ' · الصحة: ' + AW.dig(Math.round(st.needs.health))));
+    box.appendChild(el('p', 'jentry', '• أيام بقيتُ فيها: ' + AW.dig(st.day) + ' · من ' + AW.dig(AW.CFG.TOTAL_DAYS)));
+    box.appendChild(el('h3', null, 'ما بعد ذلك'));
+    box.appendChild(el('p', 'lore', 'الفصل الثالث — «الهاوية» — يبدأ عند اليوم السادس والستين: القاع لا يظهر، والصوت يصل متأخرًا.'));
+    var b = el('button', 'btn primary noblock', 'أكمل اللعب');
+    b.addEventListener('click', function () { AW.Game.closeModal(); });
+    box.appendChild(b);
+    var j = el('button', 'btn ghost noblock', 'اليوميات');
+    j.addEventListener('click', function () { U.showJournal(); });
+    box.appendChild(j);
+    o.appendChild(box);
+  };
+
   /* ---------------- death ---------------- */
   U.showDeath = function (st) {
     hud.style.display = 'none';
@@ -3729,7 +3902,8 @@ AW.Game = {};
       settings: { volume: 0.7, sensitivity: 1 },
       sawIntro: false,
       hasLight: false, inDark: false, nearWater: false, nearWatcher: false, watcherAura: 0,
-      holdingEmerald: false
+      holdingEmerald: false,
+      whisper: AW.Whisper.newState()
     };
     return st;
   }
@@ -3745,6 +3919,11 @@ AW.Game = {};
     st.gathered = d.gathered || st.gathered;
     st.settings = d.settings || st.settings;
     st.sawIntro = !!d.sawIntro;
+    if (d.whisper && typeof d.whisper.listens === 'number') {
+      st.whisper = AW.Whisper.newState();
+      st.whisper.listens = d.whisper.listens;
+      st.whisper.lie = d.whisper.listens > AW.Whisper.LIE_AFTER;
+    }
     st.player.x = d.player ? d.player.x : 0;
     st.player.y = d.player ? d.player.y : 0;
     return st;
@@ -3855,6 +4034,14 @@ AW.Game = {};
 
   /* ---------------- actions ---------------- */
   G.toast = function (t) { AW.UI.toast(t); };
+
+  G.listen = function () {
+    if (G.screen !== 'play' || G.modal) return;
+    var st = G.st;
+    AW.Whisper.listen(st, G.world, G);
+    AW.Audio.sfx('whisper', 0.45, st.whisper.lie ? 0.82 : 1);
+    G.saveNow();
+  };
 
   G.interact = function () {
     if (G.screen !== 'play' || G.modal) return;
@@ -4089,12 +4276,29 @@ AW.Game = {};
     AW.UI.showChapterEnd(st);
   };
 
+  G.closeChapterTwo = function (st) {
+    st.flags.chapter2_done = 1;
+    st.chapter = 3;
+    G.saveNow();
+    var ev = AW.Story.eventForDay(65);
+    if (ev && !st.flags['event_' + ev.id]) {
+      st.flags.chapter2EndPending = 1;
+      AW.UI.showEvent(ev);
+      return;
+    }
+    AW.UI.showChapterEnd2(st);
+  };
+
   G.onNewDay = function () {
     var st = G.st;
     G.saveNow();
     /* chapter one closes first: nothing else may pre-empt its ending screen */
     if (st.day >= 36 && !st.flags.chapter1_done) {
       G.closeChapterOne(st);
+      return;
+    }
+    if (st.day >= 66 && !st.flags.chapter2_done) {
+      G.closeChapterTwo(st);
       return;
     }
 
@@ -4128,6 +4332,10 @@ AW.Game = {};
     if (G.st.flags.chapterEndPending) {
       G.st.flags.chapterEndPending = 0;
       AW.UI.showChapterEnd(G.st);
+    }
+    if (G.st.flags.chapter2EndPending) {
+      G.st.flags.chapter2EndPending = 0;
+      AW.UI.showChapterEnd2(G.st);
     }
   };
 
@@ -4236,6 +4444,8 @@ AW.Game = {};
       AW.UI.setPrompt(G.prompt);
 
       /* survival + days */
+      AW.Whisper.update(st, dt);
+      AW.UI.updateWhisper(st);
       AW.Sea.update(st, dt, G.world);
       if (AW.SeaArt && AW.SeaArt.update) AW.SeaArt.update(G.world, dt, st.player);
       var died = AW.Survival.update(st, dt, { moving: moving, resting: resting });
@@ -4260,6 +4470,10 @@ AW.Game = {};
         /* chapter one closes while the counter still reads day 35 */
         if (st.day === 35 && st.dayTime >= 0.985 && !st.flags.chapter1_done) {
           G.closeChapterOne(st);
+        }
+        /* chapter two closes on the night of day 65: thirty days from the shore */
+        if (st.day === 65 && st.dayTime >= 0.985 && !st.flags.chapter2_done) {
+          G.closeChapterTwo(st);
         }
       }
       if (rolled === 'newday') G.onNewDay();
@@ -4808,6 +5022,7 @@ AW.Game = {};
       bctx.translate(-CFG.VW / 2, -CFG.VH / 2);
     }
     drawWorldLayer(bctx, cam);
+    AW.Whisper.draw(bctx, cam, G.st);
     drawLighting(bctx, cam);
     if (z !== 1) bctx.restore();
     if (AW.SeaArt && G.st && G.st.inWater) AW.SeaArt.drawBack(bctx, G.world, cam, G.st, G.t || 0);
