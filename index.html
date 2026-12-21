@@ -962,8 +962,8 @@ AW.Art = { cache: {}, ready: false };
     /* wave glints: random length, random alpha, random brightness */
     for (var j = 0; j < 150; j++) {
       var x = rng() * S, y = rng() * S;
-      var len = 2 + Math.floor(rng() * 9);
-      var a = 0.05 + rng() * 0.13;
+      var len = 2 + Math.floor(rng() * 3);
+      var a = 0.04 + rng() * 0.09;
       var bright = rng();
       var col2 = bright < 0.55 ? '#2f6070' : (bright < 0.85 ? '#3f7f8c' : '#5fa3a8');
       wrap(x, y, len, 1, col2, a);
