@@ -18,7 +18,10 @@ html, body {
 }
 #world { position: fixed; inset: 0; display: block; image-rendering: pixelated; }
 #touch { position: fixed; inset: 0; z-index: 1; }
-#ui { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+#ui {
+  /* keep the HUD clear of notches and system bars in a WebView */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  box-sizing: border-box; position: fixed; inset: 0; z-index: 2; pointer-events: none; }
 #ui > * { pointer-events: none; }
 
 /* ---------- HUD ---------- */
@@ -5034,15 +5037,21 @@ AW.Game = {};
         } else if (t === AW.World.T.RUIN) {
           g.drawImage(A.ruin, px, py);
         } else if (t === AW.World.T.PATH) {
-          g.drawImage(A.path, px, py);
+          /* a soft worn patch, not a 16x16 square: overlapping circles leave no tile edges */
+          var pgr = g.createRadialGradient(px + 8, py + 8, 1, px + 8, py + 8, 11);
+          pgr.addColorStop(0, 'rgba(78,74,56,0.26)');
+          pgr.addColorStop(0.7, 'rgba(78,74,56,0.14)');
+          pgr.addColorStop(1, 'rgba(78,74,56,0)');
+          g.fillStyle = pgr;
+          g.fillRect(px - 4, py - 4, 24, 24);
         }
         /* scattered ground detail: deterministic per tile, breaks repetition */
         var h = AW.hash(tx, ty, 91);
-        if (h < 0.3 && !isW(t)) {
+        if (h < 0.18 && !isW(t)) {
           var dx = px + Math.floor(AW.hash(tx, ty, 17) * 14);
           var dy = py + Math.floor(AW.hash(tx, ty, 23) * 13);
-          g.globalAlpha = 0.5;
-          g.fillStyle = h < 0.12 ? '#33452f' : '#18211b';
+          g.globalAlpha = 0.34;
+          g.fillStyle = h < 0.07 ? '#33452f' : '#18211b';
           g.fillRect(dx, dy, 2, 1);
           if (h < 0.1) g.fillRect(dx + 1, dy - 1, 1, 1);
           g.globalAlpha = 1;
@@ -5058,13 +5067,18 @@ AW.Game = {};
 
   function drawPropShadow(g, p, sx, sy) {
     if (p.type !== 'tree' && p.type !== 'deadtree') return;
-    var w = p.type === 'tree' ? 13 : 9;
-    g.globalAlpha = 0.34;
-    g.fillStyle = '#050a08';
-    g.beginPath();
-    if (g.ellipse) g.ellipse(sx, sy + 2, w, 4, 0, 0, 6.3);
-    else g.arc(sx, sy + 2, w * 0.7, 0, 6.3);
-    g.fill();
+    var w = p.type === 'tree' ? 14 : 10;
+    /* soft contact shadow: wide and faint, nudged away from the light, no hard blob */
+    for (var k = 0; k < 3; k++) {
+      var rw = w - k * 3.4, rh = 4.2 - k * 1.0;
+      if (rw <= 0.6) continue;
+      g.globalAlpha = 0.10 - k * 0.022;
+      g.fillStyle = '#050a08';
+      g.beginPath();
+      if (g.ellipse) g.ellipse(sx + 2, sy + 2 + k * 0.8, rw, rh, 0, 0, 6.3);
+      else g.arc(sx + 2, sy + 2, rw * 0.7, 0, 6.3);
+      g.fill();
+    }
     g.globalAlpha = 1;
   }
 
