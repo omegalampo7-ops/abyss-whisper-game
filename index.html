@@ -4324,6 +4324,7 @@ AW.Game = {};
       G.diveToggle();
       return;
     }
+    if (st.nearSea && !st.nearWater && !st.lineTied && AW.Inv.count(st, 'rope') > 0) { G.tieLine(); return; }
     if (st.nearWater) {
       if (!st.lineTied && AW.Inv.count(st, 'rope') > 0 && G.interactTarget === 'none') { G.tieLine(); return; }
       if (AW.Inv.count(st, 'waterskin') > 0 && AW.Inv.count(st, 'water') < 4) G.drinkFromPond();
@@ -4424,7 +4425,7 @@ AW.Game = {};
   G.tieLine = function () {
     var st = G.st;
     if (st.inWater) { G.toast('مش وأنا فى الميّة. لازم من الشاطئ.'); return false; }
-    if (!st.nearWater) { G.toast('لازم أقف على حد الميّة.'); return false; }
+    if (!st.nearWater && !st.nearSea) { G.toast('لازم أقف على حد الميّة.'); return false; }
     if (st.lineTied) { G.toast('الحبل مربوط بالفعل.'); return false; }
     if (AW.Inv.count(st, 'rope') < 1) { G.toast('مفيش حبل. محتاج حبل من ليف مجدول.'); return false; }
     AW.Inv.remove(st, 'rope', 1);
@@ -4746,15 +4747,17 @@ AW.Game = {};
       }
 
       /* context: water, nodes, props */
-      st.nearWater = false;
+      st.nearWater = false;   /* fresh water: the pond and the stream */
+      st.nearSea = false;     /* the salt water's edge: no drinking, but you can tie a line */
       if (!st.inWater) {
-        for (var wa = 0; wa < 8 && !st.nearWater; wa++) {
+        for (var wa = 0; wa < 8 && !(st.nearWater && st.nearSea); wa++) {
           var ang = wa * Math.PI / 4;
           var wx1 = st.player.x + Math.cos(ang) * 18, wy1 = st.player.y + Math.sin(ang) * 18;
           var wx2 = st.player.x + Math.cos(ang) * 26, wy2 = st.player.y + Math.sin(ang) * 26;
-          if ((AW.World.isWater(G.world, wx1, wy1) && !G.world.inSea(wx1, wy1)) ||
-              (AW.World.isWater(G.world, wx2, wy2) && !G.world.inSea(wx2, wy2))) {
-            st.nearWater = true;
+          if (AW.World.isWater(G.world, wx1, wy1) || AW.World.isWater(G.world, wx2, wy2)) {
+            if ((AW.World.isWater(G.world, wx1, wy1) && !G.world.inSea(wx1, wy1)) ||
+                (AW.World.isWater(G.world, wx2, wy2) && !G.world.inSea(wx2, wy2))) st.nearWater = true;
+            else st.nearSea = true;
           }
         }
       }
@@ -4771,6 +4774,8 @@ AW.Game = {};
       } else if (G.interactTarget === 'node') {
         var yn = { bush: 'توت', fiber: 'ليف', rock: 'حجر', flintrock: 'صوّان', mushroom: 'فطر', reeds: 'قصب', deadwood: 'خشب', shell: 'صدفة', kelp: 'عشب بحري' };
         G.prompt = 'جمع ' + (yn[G.nearNode.kind] || 'شيء');
+      } else if (st.nearSea && !st.nearWater && AW.Inv.count(st, 'rope') > 0 && !st.lineTied) {
+        G.prompt = 'اربط الحبل';
       } else if (st.inWater) {
         G.prompt = ((st.diveDepth || 0) >= 2 ? 'اصعد' : 'اغطس') + (st.lineTied ? ' · الحبل مربوط' : ' · بلا حبل');
       } else if (st.nearWater) {
