@@ -205,7 +205,7 @@ html, body {
   <div id="prompt"></div>
   <div id="whisper"></div>
   <div id="toast"></div>
-  <div class="actions">
+  <div class="actions" id="actions-bar">
     <button id="btn-listen" class="noblock">أنصت</button>
     <button id="btn-act" class="noblock">تفاعل</button>
     <button id="btn-bag" class="noblock">حقيبة</button>
@@ -3574,7 +3574,19 @@ AW.UI = {};
     if (s.lie) e.classList.add('lie'); else e.classList.remove('lie');
   };
 
+  /* any game control is hidden and inert while a card/modal is open */
+  U.syncControls = function (G) {
+    var hide = !!(G && G.modal);
+    var bar = document.getElementById('actions-bar');
+    if (bar) { bar.style.display = hide ? 'none' : ''; bar.style.pointerEvents = hide ? 'none' : ''; }
+    var pr = document.getElementById('prompt');
+    if (pr && hide) pr.style.display = 'none';
+    var wh = document.getElementById('whisper');
+    if (wh && hide) wh.style.display = 'none';
+  };
+
   U.updateHUD = function (st, G) {
+    U.syncControls(G);
     var dEl = document.getElementById('hud-day');
     if (!dEl) return;
     dEl.textContent = 'اليوم ' + AW.dig(st.day) + ' من ' + AW.dig(AW.CFG.TOTAL_DAYS);
@@ -4301,8 +4313,32 @@ AW.Game = {};
     }
   };
 
+  /* a plain-text diagnostic any device inspector can read (uiautomator, a11y tree) */
+  G.publishDiag = function (tag) {
+    var w = G.watch || { worst: 0, steps: 0, samples: [] };
+    var txt = 'AW diag ' + (tag || '') +
+      ' | black=' + (w.worst ? w.worst.toFixed(1) : '0') +
+      ' | samples=' + (w.samples || []).join(',') +
+      ' | steps=' + (w.steps || 0) +
+      ' | dprCap=' + G.dprCap +
+      ' | dpr=' + (G.dpr || 0) +
+      ' | cpu=' + (G.cpuRaster ? 1 : 0) +
+      ' | canvas=' + canvas.width + 'x' + canvas.height;
+    try { document.title = txt; } catch (e) { }
+    var d = document.getElementById('aw-diag');
+    if (!d) {
+      d = document.createElement('div');
+      d.id = 'aw-diag';
+      d.style.cssText = 'position:fixed;left:0;top:0;z-index:60;font-size:9px;color:#5f7f78;' +
+        'background:rgba(0,0,0,0.35);padding:1px 3px;pointer-events:none;max-width:100%;white-space:nowrap;overflow:hidden;';
+      document.body.appendChild(d);
+    }
+    d.textContent = txt;
+  };
+
   G.watchDecide = function () {
     G.watch.decided = true;
+    G.publishDiag('decided');
     if (G.watch.worst <= 95) return;
     G.watchEscalate();
   };
@@ -4317,6 +4353,8 @@ AW.Game = {};
       if (G.screen !== 'play') return;
       var b = G.blackPct();
       G.watch.samples.push(Math.round(b));
+      if (b > G.watch.worst) G.watch.worst = b;
+      G.publishDiag('escalated');
       if (b > 95) G.watchEscalate();
     }, 900);
   };
