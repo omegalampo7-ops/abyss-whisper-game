@@ -4206,7 +4206,9 @@ AW.Game = {};
   /* ---------------- boot ---------------- */
   G.boot = function () {
     canvas = document.getElementById('world');
-    ctx = canvas.getContext('2d');
+    /* alpha:false keeps the page compositor from keeping a second texture for the
+       whole canvas — one less large GPU surface on Android */
+    try { ctx = canvas.getContext('2d', { alpha: false }); } catch (e) { ctx = canvas.getContext('2d'); }
     buf = AW.mk(CFG.VW, CFG.VH);
     bctx = AW.ctx(buf);
     lightCv = AW.mk(CFG.VW, CFG.VH);
@@ -4223,14 +4225,17 @@ AW.Game = {};
     requestAnimationFrame(G.frame);
   };
 
-  G.resize = function () {
+  G.dprCap = 2;          /* best quality first; the watchdog lowers it only if the device cannot draw */
+  G.cpuRaster = false;
+
+  G.applySize = function () {
     var w = window.innerWidth, h = window.innerHeight;
-    G.dpr = Math.min(2, window.devicePixelRatio || 1);
+    G.dpr = Math.min(G.dprCap, window.devicePixelRatio || 1);
     canvas.width = Math.floor(w * G.dpr);
     canvas.height = Math.floor(h * G.dpr);
     canvas.style.width = w + 'px';
     canvas.style.height = h + 'px';
-    ctx.imageSmoothingEnabled = false;
+    if (ctx) ctx.imageSmoothingEnabled = false;
     G.viewW = w; G.viewH = h;
     /* landscape: fit whole view; portrait: fill the screen (cover) instead of a tiny strip */
     var sw = w / CFG.VW, sh = h / CFG.VH;
@@ -4238,6 +4243,95 @@ AW.Game = {};
     G.scale = scale;
     G.offX = (w - CFG.VW * scale) / 2;
     G.offY = (h - CFG.VH * scale) / 2;
+  };
+
+  G.resize = function () { G.applySize(); };
+
+  /* rebuild the visible canvas at a lower cost. Nothing is ever drawn from the old
+     canvas: the sprite caches are fixed-size and the two working buffers are
+     CFG.VW x CFG.VH, so only the surface itself and the scale change. */
+  G.rebuildCanvas = function (dprCap, cpu) {
+    G.dprCap = dprCap;
+    G.cpuRaster = !!cpu;
+    var old = canvas, c = document.createElement('canvas');
+    c.id = 'world';
+    if (old && old.parentNode) old.parentNode.replaceChild(c, old);
+    canvas = c;
+    var opts = { alpha: false };
+    if (cpu) opts.willReadFrequently = true;
+    try { ctx = c.getContext('2d', opts); } catch (e) { ctx = c.getContext('2d'); }
+    G.applySize();
+    if (G.st) { try { G.render(); } catch (e) { } }
+  };
+
+  /* how much of the visible canvas is black, sampled on three rows */
+  G.blackPct = function () {
+    var w = canvas.width, h = canvas.height;
+    if (!w || !h || !ctx) return 100;
+    var rows = [0.3, 0.5, 0.7], tot = 0, lit = 0;
+    for (var i = 0; i < rows.length; i++) {
+      var y = Math.floor(h * rows[i]);
+      var d;
+      try { d = ctx.getImageData(0, y, w, 1).data; } catch (e) { return 100; }
+      for (var x = 0; x < d.length; x += 4) {
+        tot++;
+        if (d[x] + d[x + 1] + d[x + 2] > 24) lit++;
+      }
+    }
+    return tot ? (100 - (lit / tot * 100)) : 100;
+  };
+
+  G.watch = { worst: 0, steps: 0, decided: false, samples: [] };
+
+  G.armWatchdog = function () {
+    if (G.watchArmed) return;
+    G.watchArmed = true;
+    G.watch = { worst: 0, steps: 0, decided: false, samples: [] };
+    var delays = [500, 1500, 3000];
+    for (var i = 0; i < delays.length; i++) {
+      (function (ms) {
+        setTimeout(function () {
+          if (G.screen !== 'play') return;
+          var b = G.blackPct();
+          G.watch.samples.push(Math.round(b));
+          if (b > G.watch.worst) G.watch.worst = b;
+          if (ms === 3000) G.watchDecide();
+        }, ms);
+      })(delays[i]);
+    }
+  };
+
+  G.watchDecide = function () {
+    G.watch.decided = true;
+    if (G.watch.worst <= 95) return;
+    G.watchEscalate();
+  };
+
+  G.watchEscalate = function () {
+    var step = G.watch.steps++;
+    if (step === 0) G.rebuildCanvas(1.5, false);
+    else if (step === 1) G.rebuildCanvas(1.0, false);
+    else if (step === 2) G.rebuildCanvas(1.0, true);
+    else { G.renderFallback(); return; }
+    setTimeout(function () {
+      if (G.screen !== 'play') return;
+      var b = G.blackPct();
+      G.watch.samples.push(Math.round(b));
+      if (b > 95) G.watchEscalate();
+    }, 900);
+  };
+
+  /* last resort: a plain Arabic notice instead of a black field */
+  G.renderFallback = function () {
+    var old = document.getElementById('render-fallback');
+    if (old) return;
+    var d = document.createElement('div');
+    d.id = 'render-fallback';
+    d.style.cssText = 'position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;' +
+      'background:#04060a;color:#b9d8cf;font-family:inherit;text-align:center;padding:24px;line-height:1.9;';
+    d.innerHTML = '<div><div style="font-size:18px;margin-bottom:10px">اللعبة مش قادرة ترسم على الجهاز ده</div>' +
+      '<div style="font-size:13px;color:#8fa8a2">جرّب تقفل التطبيقات التانية وتفتحها تانى.<br>لو المشكلة فضلت، الجهاز محتاج تحديث للمتصفح.</div></div>';
+    document.body.appendChild(d);
   };
 
   /* ---------------- game start ---------------- */
@@ -4275,6 +4369,7 @@ AW.Game = {};
   };
 
   G.beginPlay = function () {
+    setTimeout(function () { G.armWatchdog(); }, 0);
     G.st.sawIntro = true;
     G.st.beats.arrival = 1;   /* the arrival is told in the intro, not as a day-2 popup */
     G.screen = 'play';
