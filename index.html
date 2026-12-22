@@ -1637,6 +1637,32 @@ AW.World = {};
     world.creatures.push({ kind: 'deer', x: (landmarks.grove.tx + 6) * T, y: (landmarks.grove.ty) * T, vx: 0, vy: 0, t: 0, alive: true });
     world.creatures.push({ kind: 'watcher', x: (landmarks.camp.tx + 9) * T, y: (landmarks.camp.ty - 8) * T, vx: 0, vy: 0, t: 0, alive: true, active: false });
 
+    /* ---- the pond and the stream are re-carved last: no path, tree or clearing may
+       punch a block of land into the water. A wet sand rim rounds the pond edge. ---- */
+    (function rewater() {
+      var pc = landmarks.pond;
+      for (var py2 = -11; py2 <= 11; py2++) {
+        for (var px2 = -13; px2 <= 13; px2++) {
+          var d2 = Math.sqrt((px2 / 11) * (px2 / 11) + (py2 / 9) * (py2 / 9));
+          var txx = pc.tx + px2, tyy = pc.ty + py2;
+          if (txx < 1 || tyy < 1 || txx >= MW - 1 || tyy >= MH - 1) continue;
+          if (d2 < 0.55) { tiles[tyy * MW + txx] = W.T.DEEP; solid[tyy * MW + txx] = 1; }
+          else if (d2 < 1) { tiles[tyy * MW + txx] = W.T.WATER; solid[tyy * MW + txx] = 1; }
+          else if (d2 < 1.16) { tiles[tyy * MW + txx] = W.T.PATH; solid[tyy * MW + txx] = 0; }
+        }
+      }
+      for (var sy2 = 0; sy2 < 18; sy2++) {
+        var wob2 = Math.round(Math.sin(sy2 * 0.5) * 2);
+        for (var k2 = 0; k2 < 2; k2++) {
+          var sx2 = landmarks.stream.tx + wob2 + k2, sy3 = landmarks.stream.ty + sy2;
+          if (sx2 > 0 && sy3 > 0 && sx2 < MW - 1 && sy3 < MH - 1) {
+            tiles[sy3 * MW + sx2] = W.T.WATER;
+            solid[sy3 * MW + sx2] = 1;
+          }
+        }
+      }
+    })();
+
     /* ---- nothing grows in the sea: clear props, nodes and creatures there ---- */
     function inSea(px, py) {
       var tx = Math.floor(px / T), ty = Math.floor(py / T);
