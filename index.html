@@ -1477,6 +1477,113 @@ AW.Data = AW.Data || {};
   })();
 })();
 
+/* ==== 23_ch4_data.js ==== */
+/* ABYSS WHISPER — chapter four content: the count.
+   Days 96-132 (thirty-seven days) and the ending. The mechanic is the count
+   itself: every night the game writes down what you did, and the ending you get
+   is read off those marks, not off a single last choice. */
+var AW = globalThis.AW || (globalThis.AW = {});
+AW.Data = AW.Data || {};
+
+(function () {
+  var D = AW.Data;
+
+  var CH4_EVENTS = [
+    { id: 'thedoor', day: 102, title: 'الباب المفتوح',
+      text: 'الباب اللى على القاع بقى مفتوح شبر، وده الشبر اللى كان مقفول من برّه. من جواه هواء جاف — جاف جدًا، مش هواء بحر.',
+      choices: [
+        { label: 'أدخل من الشبر', fx: { sanity: -22, health: -12 }, flag: 'entered_door', reply: 'دخلتُ. الناحية التانية مش ميّة — هوا ساكن، وأرض مستوية، ونور من غير شمس.' },
+        { label: 'أربط الحبل فى الباب وأرجع أجهّز', fx: { fatigue: -18 }, flag: 'prepared_door', reply: 'ربطتُ الحبل فى المقبض وطلعت. المرة الجاية هنزل وأنا عارف إني راجع.' },
+        { label: 'أقفل الباب تانى', fx: { sanity: 8, fatigue: -14 }, flag: 'shut_door', reply: 'زقّيتُه لحد ما رجع مقفول. اللى جوه سكت. أنا كمان سكتُّ.' }
+      ] },
+    { id: 'themarks', day: 110, title: 'العلامات',
+      text: 'فى الناحية التانية، على الحجر، نفس الخطوط اللى شفتها على المحارة — بس دى **مكتوبة بإيدي**: كل خط هو يوم عدّيته.',
+      choices: [
+        { label: 'أكمّل العدّ لحد الآخر', fx: { sanity: -16, fatigue: -20 }, flag: 'finished_count', reply: 'كمّلتُ الخطوط لحد ١٣٢. الخط الأخير كان محفور قبل ما أوصل.' },
+        { label: 'أمحو خطوطى', fx: { sanity: -10 }, flag: 'erased_marks', reply: 'مسحتهم بإيدي. الحجر فضل أملس. أول مرة أحس إنى مش مجبر أكمّل.' },
+        { label: 'أكتب اسمى جنبهم', fx: { sanity: 10 }, flag: 'wrote_name', reply: 'كتبتُ اسمى. مش عارف ليه، ده خلّانى أهدى من كل حاجة عملتها الشهرين دول.' }
+      ] },
+    { id: 'theother', day: 118, title: 'اللى كان بيعدّ',
+      text: 'فى الناحية التانية قعدة حد. مش شبهى. مش شبه حاجة. قدامه نفس الحجر، ونفس الخطوط، وبيعدّ بصوت واطى.',
+      choices: [
+        { label: 'أقعد جنبه وأعدّ معه', fx: { sanity: -18, fatigue: -16 }, flag: 'counted_with', reply: 'قعدتُ. عدّينا مع بعض لحد ١٣٢. لما وقفنا، بصّ ليّا لأول مرة وقال: «دورك»."' },
+        { label: 'أاخد الحجر وأمشى', fx: { sanity: -12, health: -8 }, flag: 'took_stone', reply: 'أخدت الحجر. ما قاومش. الحجر تقيل أكتر من حجمه، وكأن فيه أيام.' },
+        { label: 'أسأله اسمه', fx: { sanity: 6 }, flag: 'asked_name', reply: 'قال اسمى. مش اسمه — اسمى. وقعد يعدّ تانى كأنه مقالش حاجة.' }
+      ] },
+    { id: 'lastnight', day: 126, title: 'آخر ليلة',
+      text: 'العدّ وصل ١٢٦. الهمس بقى بيتكلم بصوتى بالكامل. الليل هنا مش أغمق من النهار — بس أسكت.',
+      choices: [
+        { label: 'أشعل نار وأقعد جنبها', fx: { sanity: 12, fatigue: -10 }, flag: 'kept_fire', reply: 'نار صغيرة على حجر جاف. أول مرة من ٩٠ يوم أقعد من غير ما أبصّ ورايا.' },
+        { label: 'أنزل للباب تانى', fx: { sanity: -14, health: -10 }, flag: 'down_again', reply: 'نزلت. الباب كان مفتوح على آخره، والناحية التانية فاضية.' },
+        { label: 'أسمع الهمس للآخر', fx: { sanity: -24 }, flag: 'listened_all', reply: 'سمعتُه يقول كل حاجة عرفها عني. لما خلص، حسّيت إنى فاضى بشكل مرتاح.' }
+      ] },
+    { id: 'day132', day: 132, title: 'اليوم ١٣٢',
+      text: 'العدّ خلص. الحجر قدامى، والخطوط كلها محفورة. فاضل مكان خط واحد، والمكان ده ليّا.',
+      choices: [
+        { label: 'أكمّل الخط وأقفل العدّ', fx: { sanity: 6 }, flag: 'closed_count', reply: 'حفرتُ الخط الأخير. الحجر بقى تقيل، والبحر بقى ساكت، وأنا قعدت.' },
+        { label: 'أكسر الحجر', fx: { sanity: -10, health: -10 }, flag: 'broke_stone', reply: 'كسرتُه. الخطوط اتطارت غبار. مفيش عدّ بعد كده، ومفيش حد بيسأل.' },
+        { label: 'أسيب المكان زى ما هو وأطلع', fx: { fatigue: -20 }, flag: 'left_marks', reply: 'طلعتُ من غير ما ألمس حاجة. الخطوط فضلت ناقصة، واللى جاي هيلاقيها كده.' }
+      ] }
+  ];
+
+  var CH4_BEATS = [
+    { id: 'ch4_start', day: 96, title: 'العدّ الرابع', text: 'بدأ العدّ من الأول، بس أنا مش من الأول. الحجر اللى تحت عنده خطوط كتير، وأنا عارف إني هكمّلها.', once: true },
+    { id: 'ch4_dry', day: 104, title: 'هوا جاف', text: 'أول مرة من شهور أتنفّس هوا مش فيه ملح. رئتيّ ما عرفوش يتعاملوا معاه، والدنيا بقت خفيفة زيادة.', once: true },
+    { id: 'ch4_silence', day: 114, title: 'سكوت جديد', text: 'الهمس بقى بيتكلم بصوتى. يعنى مفيش حد تانى بيتكلم. ده أرحم وأخوف فى نفس الوقت.', once: true },
+    { id: 'ch4_body', day: 122, title: 'الجسم', text: 'شفنا بعض ١٣٢ يوم. الجسم بقى أقل، بس أنا لسه هنا. ده مش انتصار، ده بس عدّ.', once: true },
+    { id: 'ch4_ready', day: 130, title: 'قبل الآخر', text: 'فاضل يومين. مش خايف من الموت — خايف إنى أوصل لآخر خط وألاقيه محفور بإيد مش إيدي.', once: true }
+  ];
+
+  D.CH4 = { EVENTS: CH4_EVENTS, BEATS: CH4_BEATS };
+
+  /* the ending is read off what you actually did, not off the last button */
+  D.ENDING = function (st) {
+    var sum = AW.Story.choiceSummary(st);
+    var pearls = AW.Inv.count(st, 'pearl');
+    var f = st.flags || {};
+    if (f.broke_stone || f.erased_marks || f.left_marks) {
+      return {
+        id: 'free',
+        title: 'نهاية: اللى كسر العدّ',
+        text: 'العدّ وقف عند ١٣٢ لأنك وقّفته. البحر ما خدك، والغابة ما خدتك، والحجر مالوش خطوط. مفيش حد هيعرف إنك كنت هنا — وده بالظبط اللى اخترته.'
+      };
+    }
+    if (pearls >= 2 || sum.hunger > sum.mercy) {
+      return {
+        id: 'deep',
+        title: 'نهاية: اللى نزل',
+        text: 'نزلت لحد الآخر وجبت حاجة معاك. اللؤلؤة السودة فى إيدك، والباب وراك مقفول. البحر عرف اسمك، وإنت عرفت إن فيه حاجة تحت بتعدّ معاك.'
+      };
+    }
+    if (sum.mercy > sum.hunger) {
+      return {
+        id: 'kept',
+        title: 'نهاية: اللى رجع',
+        text: 'عدّيت ١٣٢ يوم من غير ما تاخد أكتر من اللى محتاجه. الغابة والبحر ما بقوش أعداء — بقوا مكان. طلعتُ بإيدي فاضية وراسي فيها كل حاجة.'
+      };
+    }
+    return {
+      id: 'counted',
+      title: 'نهاية: اللى عدّ',
+      text: 'الخط الأخير اتحفر. الحجر اتنقل لحد تانى، والعدّ بدأ من جديد عند حد مش إنت. إنت بقيت الخط اللى بعده.'
+    };
+  };
+
+  (function merge() {
+    for (var e = 0; e < CH4_EVENTS.length; e++) {
+      var ev = CH4_EVENTS[e];
+      if (!D.EVENTS[ev.day]) D.EVENTS[ev.day] = ev;
+    }
+    for (var b = 0; b < CH4_BEATS.length; b++) {
+      var bt = CH4_BEATS[b];
+      var dup = false;
+      for (var i = 0; i < D.BEATS.length; i++) if (D.BEATS[i].id === bt.id) dup = true;
+      if (!dup) D.BEATS.push(bt);
+    }
+    D.BEATS.sort(function (a, c) { return a.at - c.at; });
+  })();
+})();
+
 /* ==== 30_world.js ==== */
 /* ABYSS WHISPER — world: tile map, landmarks, resource nodes, props, creatures. */
 var AW = globalThis.AW || (globalThis.AW = {});
@@ -3942,7 +4049,7 @@ AW.UI = {};
     box.appendChild(el('p', 'lore', 'البحر لم يطلب مني شيئًا. أعطاني طريقًا للأسفل، وأخذ مني ما كنت أظنه ثابتًا.'));
     box.appendChild(el('h3', null, 'ما بقي معي'));
     box.appendChild(el('p', 'jentry', '• مرات أنصتتُ: ' + AW.dig(s.listens)));
-    box.appendChild(el('p', 'jentry', '• العقل: ' + AW.dig(Math.round(st.needs.sanity)) + ' · الصحة: ' + AW.dig(Math.round(st.needs.health))));
+    box.appendChild(el('p', 'jentry', '• العقل: ' + AW.dig(Math.round(st.needs.sanity)) + ' · الصحة: ' + AW.dig(Math.round(st.needs.health)) + ' (لحظة العرض)'));
     box.appendChild(el('p', 'jentry', '• أيام بقيتُ فيها: ' + AW.dig(st.day) + ' · من ' + AW.dig(AW.CFG.TOTAL_DAYS)));
     box.appendChild(el('h3', null, 'ما بعد ذلك'));
     box.appendChild(el('p', 'lore', 'الفصل الثالث — «الهاوية» — يبدأ عند اليوم السادس والستين: القاع لا يظهر، والصوت يصل متأخرًا.'));
@@ -3967,13 +4074,38 @@ AW.UI = {};
     box.appendChild(el('p', 'lore', 'ثلاثون يومًا في العمق. اتعلمت إن الحبل مش خوف — الحبل قرار. والقرار بيتكرر كل غطسة.'));
     box.appendChild(el('p', 'lore', 'القاع عنده باب. الباب مقفول من برّه، وده معناه إن حد قفله.'));
     box.appendChild(el('h3', null, 'ما بقي معي'));
-    box.appendChild(el('p', 'jentry', '• غطسات: ' + AW.dig(dives) + ' · منها بلا حبل: ' + AW.dig(dives - tied) + ' (' + AW.dig(pct) + '٪)'));
-    box.appendChild(el('p', 'jentry', '• العقل: ' + AW.dig(Math.round(st.needs.sanity)) + ' · الصحة: ' + AW.dig(Math.round(st.needs.health))));
+    box.appendChild(el('p', 'jentry', '• غطسات الفصل: ' + AW.dig(dives) + ' · منها بلا حبل: ' + AW.dig(dives - tied) + ' (' + AW.dig(pct) + '٪)'));
+    box.appendChild(el('p', 'jentry', '• العقل: ' + AW.dig(Math.round(st.needs.sanity)) + ' · الصحة: ' + AW.dig(Math.round(st.needs.health)) + ' (لحظة العرض)'));
     box.appendChild(el('p', 'jentry', '• أيام بقيتُ فيها: ' + AW.dig(st.day) + ' · من ' + AW.dig(AW.CFG.TOTAL_DAYS)));
     box.appendChild(el('h3', null, 'ما بعد ذلك'));
-    box.appendChild(el('p', 'lore', 'الفصل الرابع — «الـ١٣٢» — يبدأ عند اليوم السادس والتسعين: الباب اتفتح، والعدّ بيرجع من الأول.'));
+    box.appendChild(el('p', 'lore', 'الفصل الرابع — «العدّ» — يبدأ عند اليوم السادس والتسعين: الباب اتفتح، والعدّ بيرجع من الأول.'));
     var b = el('button', 'btn primary noblock', 'أكمل اللعب');
     b.addEventListener('click', function () { AW.Game.closeModal(); });
+    box.appendChild(b);
+    var j = el('button', 'btn ghost noblock', 'اليوميات');
+    j.addEventListener('click', function () { U.showJournal(); });
+    box.appendChild(j);
+    o.appendChild(box);
+  };
+
+  /* ---------------- the final ending ---------------- */
+  U.showChapterEnd4 = function (st) {
+    AW.Game.modal = 'chapterend';
+    var end = AW.Data.ENDING(st);
+    var sum = AW.Story.choiceSummary(st);
+    var o = openOverlay('modal');
+    var box = el('div', 'box wide');
+    box.appendChild(el('h3', 'beat-sub', 'اليوم ' + AW.dig(st.day) + ' من ' + AW.dig(AW.CFG.TOTAL_DAYS)));
+    box.appendChild(el('h1', 'chapter', 'نهاية اللعبة'));
+    box.appendChild(el('p', 'lore', end.title));
+    box.appendChild(el('p', 'lore', end.text));
+    box.appendChild(el('h3', null, 'العدّ كله'));
+    box.appendChild(el('p', 'jentry', '• الرحمة: ' + AW.dig(sum.mercy) + ' · الجوع: ' + AW.dig(sum.hunger) + ' · البصيرة: ' + AW.dig(sum.sight)));
+    box.appendChild(el('p', 'jentry', '• لآلئ: ' + AW.dig(AW.Inv.count(st, 'pearl')) + ' · مرات أنصتتُ: ' + AW.dig((st.whisper || {}).listens || 0)));
+    box.appendChild(el('p', 'jentry', '• غطسات: ' + AW.dig(st.dives || 0) + ' · منها بلا حبل: ' + AW.dig((st.dives || 0) - (st.divesTied || 0))));
+    box.appendChild(el('p', 'jentry', '• زمن اللعب: ' + AW.dig(Math.floor((st.playTime || 0) / 60)) + ' دقيقة'));
+    var b = el('button', 'btn primary noblock', 'لعبة جديدة');
+    b.addEventListener('click', function () { U.closeOverlay(); AW.Game.startNew(); });
     box.appendChild(b);
     var j = el('button', 'btn ghost noblock', 'اليوميات');
     j.addEventListener('click', function () { U.showJournal(); });
@@ -4438,6 +4570,19 @@ AW.Game = {};
     AW.UI.showChapterEnd(st);
   };
 
+  G.closeChapterFour = function (st) {
+    st.flags.finished = 1;
+    st.chapter = 5;
+    G.saveNow();
+    var ev = AW.Story.eventForDay(AW.CFG.TOTAL_DAYS);
+    if (ev && !st.flags['event_' + ev.id]) {
+      st.flags.finalEndPending = 1;
+      AW.UI.showEvent(ev);
+      return;
+    }
+    AW.UI.showChapterEnd4(st);
+  };
+
   G.closeChapterThree = function (st) {
     st.flags.chapter3_done = 1;
     st.chapter = 4;
@@ -4480,6 +4625,10 @@ AW.Game = {};
       G.closeChapterThree(st);
       return;
     }
+    if (st.day >= AW.CFG.TOTAL_DAYS && !st.flags.finished) {
+      G.closeChapterFour(st);
+      return;
+    }
 
     var beat = AW.Story.checkBeat(st);
     if (beat) { AW.UI.showBeat(beat); return; }
@@ -4519,6 +4668,10 @@ AW.Game = {};
     if (G.st.flags.chapter3EndPending) {
       G.st.flags.chapter3EndPending = 0;
       AW.UI.showChapterEnd3(G.st);
+    }
+    if (G.st.flags.finalEndPending) {
+      G.st.flags.finalEndPending = 0;
+      AW.UI.showChapterEnd4(G.st);
     }
   };
 
@@ -4667,6 +4820,10 @@ AW.Game = {};
         /* chapter three closes on the night of day 95: thirty days in the deep */
         if (st.day === 95 && st.dayTime >= 0.985 && !st.flags.chapter3_done) {
           G.closeChapterThree(st);
+        }
+        /* the count ends on the night of day 132 */
+        if (st.day >= AW.CFG.TOTAL_DAYS && st.dayTime >= 0.985 && !st.flags.finished) {
+          G.closeChapterFour(st);
         }
       }
       if (rolled === 'newday') G.onNewDay();
