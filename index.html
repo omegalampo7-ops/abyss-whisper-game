@@ -4623,6 +4623,31 @@ AW.Game = {};
           var sox = Math.floor(AW.hash(tx, ty, 401) * 240);
           var soy = Math.floor(AW.hash(tx, ty, 402) * 240 + world.waterPhase * 6) % 240;
           g.drawImage(A.waterTex, sox, soy, 16, 16, px, py, 16, 16);
+          /* shoreline: a wet sand edge wherever water meets land, so the pond never
+             ends in a bare tile staircase */
+          var landAt = function (ax, ay) {
+            if (ax < 0 || ay < 0 || ax >= CFG.MW || ay >= CFG.MH) return false;
+            var tt = world.tiles[ay * CFG.MW + ax];
+            return tt !== AW.World.T.WATER && tt !== AW.World.T.DEEP;
+          };
+          if (landAt(tx, ty - 1)) {
+            g.fillStyle = 'rgba(70,64,46,0.95)';
+            g.fillRect(px, py, 16, 2);
+            g.fillStyle = 'rgba(92,84,60,0.75)';
+            g.fillRect(px, py + 2, 16, 1);
+          }
+          if (landAt(tx, ty + 1)) {
+            g.fillStyle = 'rgba(70,64,46,0.95)';
+            g.fillRect(px, py + 14, 16, 2);
+          }
+          if (landAt(tx - 1, ty)) {
+            g.fillStyle = 'rgba(70,64,46,0.95)';
+            g.fillRect(px, py, 2, 16);
+          }
+          if (landAt(tx + 1, ty)) {
+            g.fillStyle = 'rgba(70,64,46,0.95)';
+            g.fillRect(px + 14, py, 2, 16);
+          }
           /* depth darkens smoothly with distance from the shore line, so the
              shallow/deep boundary never shows as tile-aligned steps */
           var seaTopRow = CFG.MH - 16;
