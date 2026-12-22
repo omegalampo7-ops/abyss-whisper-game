@@ -1402,6 +1402,81 @@ AW.Data = AW.Data || {};
   })();
 })();
 
+/* ==== 22_ch3_data.js ==== */
+/* ABYSS WHISPER — chapter three content: the abyss.
+   Days 66-95 (thirty days). The mechanic is the line: a rescue rope tied from the
+   shore before a deep dive. Tied, the air lasts longer and you come back whole;
+   untied, the deep takes the mind and the body both. */
+var AW = globalThis.AW || (globalThis.AW = {});
+AW.Data = AW.Data || {};
+
+(function () {
+  var D = AW.Data;
+
+  var CH3_EVENTS = [
+    { id: 'firstline', day: 71, title: 'الحبل الأول',
+      text: 'جبتُ حبلًا من الليف وربطته بصخرة على الشاطئ. الطرف التاني في إيدي. أول مرة أنزل وأنا عارف إني راجع.',
+      choices: [
+        { label: 'أنزل بالحبل حتى آخره', fx: { fatigue: -20, sanity: -8 }, flag: 'line_full', reply: 'الحبل مشدود وراي. في الآخر وقفتُ في مكان ما تحت، والحبل بيقولي إني لسه مربوط.', give: { coral: 1, shell: 2 } },
+        { label: 'أنزل نص الحبل وأرجع', fx: { fatigue: -10 }, flag: 'line_half', reply: 'نص الحبل كان كفاية لأول مرة. طلعتُ وأنا لسه قادر أتنفّس بهدوء.', give: { shell: 2 } },
+        { label: 'أفكّ الحبل وأنزل حرًّا', fx: { sanity: -16, health: -8 }, flag: 'line_free', reply: 'من غير حبل الدنيا تحت بقت أوسع. مفيش حاجة بتشدّني لفوق، ومفيش حاجة بتقولي فين السطح.', give: { pearl: 1 } }
+      ] },
+    { id: 'pulled', day: 77, title: 'اللى بيشدّ',
+      text: 'الحبل في إيدي اتشدّ من تحت. مرة، وبعدين تاني. أنا مش بسحب — حد بيسحب.',
+      choices: [
+        { label: 'أشدّ الحبل وأطلع', fx: { fatigue: -22, health: -4 }, flag: 'pulled_back', reply: 'شدّيت لحد ما الحبل حرّق راحتي. طلعتُ. تحت، الحبل كان لسه بيتحرك.' },
+        { label: 'أسيب الحبل وأشوف مين', fx: { sanity: -20 }, flag: 'let_go', reply: 'سِبتُ الحبل. الشدّ وقف فورًا. في العتمة حاجة كانت واقفة وبتستنى إني أقرّر.', give: { pearl: 1 } },
+        { label: 'أقطع الحبل بالسكين', fx: { sanity: -10, fatigue: -14 }, flag: 'cut_line', reply: 'قطعته. الطرف اللى في إيدي وقع في الميّة وغرق. الشدّ وقف، بس البحر بقى ساكت أكتر من الأول.' }
+      ] },
+    { id: 'marked', day: 83, title: 'المحارة المعلّمة',
+      text: 'محارة بحجم رأسي، على سطحها خطوط محفورة بعناية. ١٣٢ خطًّا. تحتهم خط جديد لسه طري.',
+      choices: [
+        { label: 'أحملها للسطح', fx: { fatigue: -26, sanity: -6 }, flag: 'carried_shell', reply: 'طلعتُ بيها. على الرمل كانت تقيلة زي حد ميّت، وبتنقط ميّة مالحة من غير ما يكون فيها ميّة.', give: { shell: 3 } },
+        { label: 'أعدّ الخطوط تحتها', fx: { sanity: -14 }, flag: 'counted_shell', reply: 'عدّيتُهم. الخط الطري كان لسه بيتكوّن وأنا بعدّ.', give: { pearl: 1 } },
+        { label: 'أكسرها', fx: { sanity: 6, health: -6 }, flag: 'broke_shell', reply: 'كسرتها. جواها مفيش لؤلؤة — بس ملح، جاف تمامًا، في قلب البحر.' }
+      ] },
+    { id: 'snapped', day: 89, title: 'الحبل انقطع',
+      text: 'الحبل اتفكّ من الصخرة وأنا تحت. مفيش حاجة بيني وبين السطح غير رئتيّ.',
+      choices: [
+        { label: 'أطلع بالزعانف بسرعة', fx: { fatigue: -30, health: -12 }, flag: 'shot_up', reply: 'طلعتُ وأنا حابس نفسي لحد ما الدنيا بقت بيضا. على السطح سمعت قلبي قبل ما أسمع الموج.' },
+        { label: 'أستنى وأهدّي نفسي', fx: { sanity: -18, health: -4 }, flag: 'waited_calm', reply: 'وقفتُ في الميّة ساكن. لما هدي قلبي، لقيت تيار بيرفع لفوق من غير مجهود.' },
+        { label: 'أنزل أكتر وأدوّر على الحبل', fx: { sanity: -24, health: -16 }, flag: 'searched_deep', reply: 'نزلت أدوّر على الطرف. لقيته — بس مربوط في حاجة تانية، مش في الصخرة.', give: { coral: 2 } }
+      ] },
+    { id: 'thefloor', day: 95, title: 'القاع',
+      text: 'وصلتُ للقاع. مش رمل — حجر أملس، ومحفور فيه باب. الباب مقفول من برّه.',
+      choices: [
+        { label: 'أدفع الباب', fx: { sanity: -20, fatigue: -25 }, flag: 'pushed_door', reply: 'اتفتح شبر. الهمس اللى جاي من جواه كان بيعرف اسمي قبل ما اتولد.' },
+        { label: 'أربط الحبل في الباب وأطلع', fx: { fatigue: -18, sanity: 4 }, flag: 'tied_door', reply: 'ربطتُ الحبل في مقبض الباب وطلعتُ. دلوقتى في خط بين السطح والباب، وده أول حاجة حقيقية أملكها.' },
+        { label: 'أقعد على القاع وأسمع', fx: { sanity: 12, health: -10 }, flag: 'sat_floor', reply: 'قعدتُ. الميّة هناك ساكنة لدرجة إني سمعت صوتي أنا، من غير ما أتكلم.' }
+      ] }
+  ];
+
+  var CH3_BEATS = [
+    { id: 'ch3_start', day: 66, title: 'ما بعد الساحل', text: 'مشيتُ بعيد عن الرمل حتى اختفى. الأرض بقت حجرًا أملس، والصوت بيتأخر أكتر كل ما أتحرك.', once: true },
+    { id: 'ch3_line', day: 69, title: 'فكرة الحبل', text: 'لو في حاجة بتربطني بالسطح، البحر ما يقدرش ياخدني كله. أول حبل من الليف، مربوط بصخرة.', once: true },
+    { id: 'ch3_pressure', day: 75, title: 'الضغط', text: 'كل متر بينزل بيفرق. وداني بتوجع، والعضم بقى بيسقّف. الماء مش بياخد باله مني، وده أسوأ حاجة فيه.', once: true },
+    { id: 'ch3_light', day: 81, title: 'الضوء اللي مش شمس', text: 'في العمق ضوء أخضر ثابت، مفيش له مصدر. مش بيعمل ظل، ومش بيتحرك — وده اللى بيخوّف.', once: true },
+    { id: 'ch3_voice', day: 87, title: 'الصوت من تحت', text: 'سمعتُ صوتي من تحت. نفس الكلام اللى بقوله، بس متأخر بثانية. سكتّ. الصوت كمّل.', once: true },
+    { id: 'ch3_ready', day: 93, title: 'آخر مرة أطلع', text: 'عدّيتُ الغطسات. عرفت إني قادر أنزل للقاع وأرجع — لو الحبل مربوط. لو مش مربوط، مش هعرف.', once: true }
+  ];
+
+  D.CH3 = { EVENTS: CH3_EVENTS, BEATS: CH3_BEATS };
+
+  (function merge() {
+    for (var e = 0; e < CH3_EVENTS.length; e++) {
+      var ev = CH3_EVENTS[e];
+      if (!D.EVENTS[ev.day]) D.EVENTS[ev.day] = ev;
+    }
+    for (var b = 0; b < CH3_BEATS.length; b++) {
+      var bt = CH3_BEATS[b];
+      var dup = false;
+      for (var i = 0; i < D.BEATS.length; i++) if (D.BEATS[i].id === bt.id) dup = true;
+      if (!dup) D.BEATS.push(bt);
+    }
+    D.BEATS.sort(function (a, c) { return a.at - c.at; });
+  })();
+})();
+
 /* ==== 30_world.js ==== */
 /* ABYSS WHISPER — world: tile map, landmarks, resource nodes, props, creatures. */
 var AW = globalThis.AW || (globalThis.AW = {});
@@ -1821,6 +1896,13 @@ AW.Sea = {};
         n.breath = AW.clamp(n.breath + 30 * dt, 0, 100);
       }
       var drain = (deep ? 5.0 : 2.6) * (dd >= 2 ? 1.5 : (dd === 1 ? 1.0 : 0));
+      /* chapter three: a tied line slows the air down and keeps the deep out of your head.
+         An untied dive is free and reaches deeper, and the deep takes its price. */
+      if (st.lineTied && drain > 0) drain *= 0.75;
+      if (!st.lineTied && dd > 0) {
+        n.sanity = AW.clamp(n.sanity - 1.2 * dt, 0, 100);
+        n.health = AW.clamp(n.health - 0.6 * dt, 0, 100);
+      }
       if (S.has(st, 'rebreather')) drain *= 0.6;
       if (drain > 0) n.breath = AW.clamp(n.breath - drain * dt, 0, 100);
 
@@ -3046,7 +3128,8 @@ AW.Save = {};
       gathered: st.gathered,
       settings: st.settings,
       sawIntro: st.sawIntro,
-      whisper: st.whisper ? { listens: st.whisper.listens } : null
+      whisper: st.whisper ? { listens: st.whisper.listens } : null,
+      dives: st.dives || 0, divesTied: st.divesTied || 0, lineTied: !!st.lineTied
     };
   };
 
@@ -3872,6 +3955,32 @@ AW.UI = {};
     o.appendChild(box);
   };
 
+  /* ---------------- chapter three ending ---------------- */
+  U.showChapterEnd3 = function (st) {
+    AW.Game.modal = 'chapterend';
+    var dives = st.dives || 0, tied = st.divesTied || 0;
+    var pct = dives ? Math.round((dives - tied) / dives * 100) : 0;
+    var o = openOverlay('modal');
+    var box = el('div', 'box wide');
+    box.appendChild(el('h3', 'beat-sub', 'اليوم ' + AW.dig(st.day)));
+    box.appendChild(el('h1', 'chapter', 'نهاية الفصل الثالث'));
+    box.appendChild(el('p', 'lore', 'ثلاثون يومًا في العمق. اتعلمت إن الحبل مش خوف — الحبل قرار. والقرار بيتكرر كل غطسة.'));
+    box.appendChild(el('p', 'lore', 'القاع عنده باب. الباب مقفول من برّه، وده معناه إن حد قفله.'));
+    box.appendChild(el('h3', null, 'ما بقي معي'));
+    box.appendChild(el('p', 'jentry', '• غطسات: ' + AW.dig(dives) + ' · منها بلا حبل: ' + AW.dig(dives - tied) + ' (' + AW.dig(pct) + '٪)'));
+    box.appendChild(el('p', 'jentry', '• العقل: ' + AW.dig(Math.round(st.needs.sanity)) + ' · الصحة: ' + AW.dig(Math.round(st.needs.health))));
+    box.appendChild(el('p', 'jentry', '• أيام بقيتُ فيها: ' + AW.dig(st.day) + ' · من ' + AW.dig(AW.CFG.TOTAL_DAYS)));
+    box.appendChild(el('h3', null, 'ما بعد ذلك'));
+    box.appendChild(el('p', 'lore', 'الفصل الرابع — «الـ١٣٢» — يبدأ عند اليوم السادس والتسعين: الباب اتفتح، والعدّ بيرجع من الأول.'));
+    var b = el('button', 'btn primary noblock', 'أكمل اللعب');
+    b.addEventListener('click', function () { AW.Game.closeModal(); });
+    box.appendChild(b);
+    var j = el('button', 'btn ghost noblock', 'اليوميات');
+    j.addEventListener('click', function () { U.showJournal(); });
+    box.appendChild(j);
+    o.appendChild(box);
+  };
+
   /* ---------------- death ---------------- */
   U.showDeath = function (st) {
     hud.style.display = 'none';
@@ -3931,7 +4040,8 @@ AW.Game = {};
       sawIntro: false,
       hasLight: false, inDark: false, nearWater: false, nearWatcher: false, watcherAura: 0,
       holdingEmerald: false,
-      whisper: AW.Whisper.newState()
+      whisper: AW.Whisper.newState(),
+      lineTied: false, dives: 0, divesTied: 0
     };
     return st;
   }
@@ -3947,6 +4057,7 @@ AW.Game = {};
     st.gathered = d.gathered || st.gathered;
     st.settings = d.settings || st.settings;
     st.sawIntro = !!d.sawIntro;
+    st.dives = d.dives || 0; st.divesTied = d.divesTied || 0; st.lineTied = !!d.lineTied;
     if (d.whisper && typeof d.whisper.listens === 'number') {
       st.whisper = AW.Whisper.newState();
       st.whisper.listens = d.whisper.listens;
@@ -4082,6 +4193,7 @@ AW.Game = {};
       return;
     }
     if (st.nearWater) {
+      if (!st.lineTied && AW.Inv.count(st, 'rope') > 0 && G.interactTarget === 'none') { G.tieLine(); return; }
       if (AW.Inv.count(st, 'waterskin') > 0 && AW.Inv.count(st, 'water') < 4) G.drinkFromPond();
       else if (AW.Inv.hasTool(st, 'spear')) G.fish();
       else G.drinkFromPond();
@@ -4175,6 +4287,22 @@ AW.Game = {};
     }
   };
 
+  /* chapter three: tie the line from the shore. It costs a rope, it lasts one dive,
+     and it caps how deep you can go — the deep loot is only reachable untied. */
+  G.tieLine = function () {
+    var st = G.st;
+    if (st.inWater) { G.toast('مش وأنا فى الميّة. لازم من الشاطئ.'); return false; }
+    if (!st.nearWater) { G.toast('لازم أقف على حد الميّة.'); return false; }
+    if (st.lineTied) { G.toast('الحبل مربوط بالفعل.'); return false; }
+    if (AW.Inv.count(st, 'rope') < 1) { G.toast('مفيش حبل. محتاج حبل من ليف مجدول.'); return false; }
+    AW.Inv.remove(st, 'rope', 1);
+    st.lineTied = true;
+    st.lineDives = (st.lineDives || 0) + 1;
+    AW.Audio.sfx('craft', 0.4);
+    G.toast('الحبل مربوط بصخرة. غطسة واحدة، وهو هيتقطع.');
+    return true;
+  };
+
   G.diveToggle = function () {
     var st = G.st;
     if (!st.inWater) return;
@@ -4184,7 +4312,13 @@ AW.Game = {};
       G.toast('صعدت إلى السطح. خدت نفس.');
     } else {
       if (st.needs.breath < 25) { G.toast('مش قادر أغوص. محتاج نفس.'); return; }
+      if (st.lineTied && d + 1 > 1) {
+        G.toast('الحبل قصير — مش هينزلنى للعمق. أفكّه لو عايز.');
+        return;
+      }
       st.diveDepth = d + 1;
+      st.lineDives = st.lineDives || 0;
+      if (st.diveDepth === 1) { st.dives = (st.dives || 0) + 1; if (st.lineTied) st.divesTied = (st.divesTied || 0) + 1; }
       G.toast(st.diveDepth === 1 ? 'غطست تحت السطح.' : 'نزلت للعمق. البرد بيزيد.');
     }
   };
@@ -4304,6 +4438,19 @@ AW.Game = {};
     AW.UI.showChapterEnd(st);
   };
 
+  G.closeChapterThree = function (st) {
+    st.flags.chapter3_done = 1;
+    st.chapter = 4;
+    G.saveNow();
+    var ev = AW.Story.eventForDay(95);
+    if (ev && !st.flags['event_' + ev.id]) {
+      st.flags.chapter3EndPending = 1;
+      AW.UI.showEvent(ev);
+      return;
+    }
+    AW.UI.showChapterEnd3(st);
+  };
+
   G.closeChapterTwo = function (st) {
     st.flags.chapter2_done = 1;
     st.chapter = 3;
@@ -4327,6 +4474,10 @@ AW.Game = {};
     }
     if (st.day >= 66 && !st.flags.chapter2_done) {
       G.closeChapterTwo(st);
+      return;
+    }
+    if (st.day >= 96 && !st.flags.chapter3_done) {
+      G.closeChapterThree(st);
       return;
     }
 
@@ -4364,6 +4515,10 @@ AW.Game = {};
     if (G.st.flags.chapter2EndPending) {
       G.st.flags.chapter2EndPending = 0;
       AW.UI.showChapterEnd2(G.st);
+    }
+    if (G.st.flags.chapter3EndPending) {
+      G.st.flags.chapter3EndPending = 0;
+      AW.UI.showChapterEnd3(G.st);
     }
   };
 
@@ -4464,8 +4619,10 @@ AW.Game = {};
         var yn = { bush: 'توت', fiber: 'ليف', rock: 'حجر', flintrock: 'صوّان', mushroom: 'فطر', reeds: 'قصب', deadwood: 'خشب', shell: 'صدفة', kelp: 'عشب بحري' };
         G.prompt = 'جمع ' + (yn[G.nearNode.kind] || 'شيء');
       } else if (st.inWater) {
-        G.prompt = (st.diveDepth || 0) >= 2 ? 'اصعد' : 'اغطس';
+        G.prompt = ((st.diveDepth || 0) >= 2 ? 'اصعد' : 'اغطس') + (st.lineTied ? ' · الحبل مربوط' : ' · بلا حبل');
       } else if (st.nearWater) {
+        if (!st.lineTied && AW.Inv.count(st, 'rope') > 0) G.prompt = 'اربط الحبل';
+        else if (st.lineTied) G.prompt = 'الحبل مربوط';
         G.prompt = (AW.Inv.count(st, 'waterskin') > 0 && AW.Inv.count(st, 'water') < 4) ? 'ملء القربة' :
           (AW.Inv.hasTool(st, 'spear') ? 'اصطياد سمكة' : 'الشرب من البركة');
       }
@@ -4475,6 +4632,10 @@ AW.Game = {};
       AW.Whisper.update(st, dt);
       AW.UI.updateWhisper(st);
       AW.Sea.update(st, dt, G.world);
+      if (!st.inWater && st.lineTied) {
+        st.lineTied = false;
+        G.toast('الحبل اتقطع من الشدّ. محتاج حبل جديد للغطسة اللى بعدها.');
+      }
       if (AW.SeaArt && AW.SeaArt.update) AW.SeaArt.update(G.world, dt, st.player);
       var died = AW.Survival.update(st, dt, { moving: moving, resting: resting });
       /* low thirst: the screen edges pulse and the heart beats before it can kill you */
@@ -4502,6 +4663,10 @@ AW.Game = {};
         /* chapter two closes on the night of day 65: thirty days from the shore */
         if (st.day === 65 && st.dayTime >= 0.985 && !st.flags.chapter2_done) {
           G.closeChapterTwo(st);
+        }
+        /* chapter three closes on the night of day 95: thirty days in the deep */
+        if (st.day === 95 && st.dayTime >= 0.985 && !st.flags.chapter3_done) {
+          G.closeChapterThree(st);
         }
       }
       if (rolled === 'newday') G.onNewDay();
